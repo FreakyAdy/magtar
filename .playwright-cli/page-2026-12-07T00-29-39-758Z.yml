@@ -1,0 +1,95 @@
+- generic [ref=f2e3]:
+  - banner [ref=f2e4]:
+    - link "Magtar home" [ref=f2e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=f2e6]: M
+      - generic [ref=f2e7]: MAGTAR
+      - generic [ref=f2e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=f2e9]:
+      - button "01 Chat" [ref=f2e10] [cursor=pointer]:
+        - generic [ref=f2e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=f2e12] [cursor=pointer]:
+        - generic [ref=f2e13]: "02"
+        - text: Build
+    - generic [ref=f2e14]:
+      - generic [ref=f2e15]: SYSTEM
+      - generic [ref=f2e16]: Opportunity Discovery
+      - generic [ref=f2e17]: DRAFT
+  - generic [ref=f2e19]:
+    - complementary "Workspace navigation" [ref=f2e20]:
+      - generic [ref=f2e21]:
+        - generic [ref=f2e22]:
+          - generic [ref=f2e23]: WORKSPACE
+          - generic [ref=f2e24]: M-01
+        - button "Activity" [ref=f2e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f2e26]: ◷
+          - text: Activity
+      - generic [ref=f2e27]:
+        - generic [ref=f2e28]:
+          - generic [ref=f2e29]: SYSTEMS
+          - generic [ref=f2e30]: "00"
+        - paragraph [ref=f2e31]: Saved systemsappear here.
+      - generic [ref=f2e32]: LOCAL WORKSPACE
+    - main "build workspace" [ref=f2e88]:
+      - region "Opportunity Discovery" [ref=f2e90]:
+        - generic [ref=f2e91]:
+          - generic [ref=f2e92]:
+            - paragraph [ref=f2e93]: MAGTAR / BUILD
+            - heading "Opportunity Discovery" [level=1] [ref=f2e94]
+            - generic [ref=f2e95]: DRAFT
+          - generic [ref=f2e96]:
+            - button "View activity" [ref=f2e97] [cursor=pointer]
+            - button "Save system" [disabled] [ref=f2e98]
+            - button "Save & run once" [disabled] [ref=f2e99]
+        - generic [ref=f2e100]:
+          - complementary "Build conversation" [ref=f2e101]:
+            - generic [ref=f2e102]:
+              - generic [ref=f2e103]: OPERATOR
+              - generic [ref=f2e104]: DRAFT
+            - generic [ref=f2e105]:
+              - paragraph [ref=f2e108]: Describe the system you want. I’ll show a local mock plan before anything runs.
+              - generic [ref=f2e109]:
+                - generic [ref=f2e110]: SYSTEM GOAL
+                - textbox "SYSTEM GOAL" [ref=f2e111]:
+                  - /placeholder: Describe the result you want…
+                  - text: Find software engineering internships and hackathons for a student in Bengaluru this summer. I know Python and React, and I only want opportunities with deadlines at least two weeks away.
+                - button "Construct system" [ref=f2e112] [cursor=pointer]
+              - region "Workflow steps" [ref=f2e113]:
+                - paragraph [ref=f2e114]: STEP INDEX
+                - paragraph [ref=f2e115]: Steps will appear here as the system is constructed.
+          - region "Workflow system map" [ref=f2e116]:
+            - generic [ref=f2e117]:
+              - generic [ref=f2e118]:
+                - paragraph [ref=f2e119]: LIVE SYSTEM MAP
+                - paragraph [ref=f2e120]: No components constructed yet
+              - button "Activity" [ref=f2e121] [cursor=pointer]
+            - region "Workflow canvas" [ref=f2e122]:
+              - generic [ref=f2e123]:
+                - paragraph [ref=f2e128]: SYSTEM MAP / STANDBY
+                - heading "Your workflow will appear here." [level=2] [ref=f2e129]
+                - paragraph [ref=f2e130]: Enter a goal in the Operator panel, then watch each proposed step and connection arrive.
+            - region "Relay Council mock review" [ref=f2e131]:
+              - generic [ref=f2e132]:
+                - generic [ref=f2e133]: RELAY COUNCIL / MOCK REVIEW
+                - generic [ref=f2e134]: Advice only · never grants access
+              - generic [ref=f2e135]:
+                - generic [ref=f2e136]:
+                  - strong [ref=f2e137]: ANALYST
+                  - generic [ref=f2e138]: … Structure in progress
+                - generic [ref=f2e139]:
+                  - strong [ref=f2e140]: GUARDIAN
+                  - generic [ref=f2e141]: ✓ Local fixtures · read-only
+                - generic [ref=f2e142]:
+                  - strong [ref=f2e143]: ADVOCATE
+                  - generic [ref=f2e144]: ✓ Goal retained
+          - complementary "Selected component inspector" [ref=f2e145]:
+            - generic [ref=f2e146]: INSPECTOR
+            - generic [ref=f2e149]:
+              - paragraph [ref=f2e150]: COMPONENT / NONE SELECTED
+              - heading "Inspect a step" [level=2] [ref=f2e151]
+              - paragraph [ref=f2e152]: Choose a node on the canvas or a step in the index. Its inputs, outputs, access, and configuration will appear here.
+  - contentinfo "Application status" [ref=f2e63]:
+    - generic [ref=f2e64]: MOCK PROVIDERS
+    - generic [ref=f2e66]: DATA STAYS ON THIS DEVICE
+    - generic [ref=f2e67]: BUILD 0.1 / BUILD

@@ -1,0 +1,282 @@
+.activity-panel {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: clamp(16px, 2vw, 28px);
+}
+
+.activity-panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.activity-panel__header h1 {
+  margin-bottom: 4px;
+  font-size: clamp(22px, 2.5vw, 30px);
+}
+
+.activity-panel__header p:last-child {
+  margin-bottom: 0;
+}
+
+.activity-panel__empty,
+.activity-panel__empty-detail {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 220px;
+  padding: var(--space-6);
+}
+
+.activity-panel__layout {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(210px, 260px) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.activity-panel__run-list {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.activity-panel__run-list > .telemetry {
+  margin: 0 var(--space-2) var(--space-2);
+  color: var(--signal-build);
+}
+
+.activity-panel__run-list ul,
+.activity-panel__sources ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-panel__run-row {
+  display: grid;
+  width: 100%;
+  min-height: 74px;
+  justify-items: start;
+  gap: 5px;
+  padding: var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+}
+
+.activity-panel__run-row.is-selected {
+  border-color: var(--signal-active);
+  background: var(--surface-raised);
+}
+
+.activity-panel__run-time {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.activity-panel__run-version {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.activity-panel__details {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-3);
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.activity-panel__details h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.activity-panel__section {
+  overflow: hidden;
+}
+
+.activity-panel__timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+}
+
+.activity-panel__event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: 0 0 var(--space-4);
+}
+
+.activity-panel__event:not(:last-child)::before {
+  position: absolute;
+  top: 12px;
+  bottom: -2px;
+  left: 5px;
+  width: 1px;
+  background: var(--line-strong);
+  content: "";
+}
+
+.activity-panel__event-marker {
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  margin-top: 6px;
+  border: 1px solid var(--signal-structure);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.activity-panel__event-marker.state-label--running {
+  border-color: var(--signal-active);
+  background: var(--signal-active);
+}
+
+.activity-panel__event-marker.state-label--failed {
+  border-color: var(--signal-blocked);
+  background: var(--signal-blocked);
+}
+
+.activity-panel__event-marker.state-label--needs-approval {
+  border-color: var(--signal-review);
+  background: var(--signal-review);
+}
+
+.activity-panel__event-copy {
+  min-width: 0;
+}
+
+.activity-panel__event-copy > p {
+  margin: 6px 0;
+}
+
+.activity-panel__event-heading,
+.activity-panel__artifact-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.activity-panel__event-heading time,
+.activity-panel__artifact-heading time {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.activity-panel__event details,
+.activity-panel__artifact-content {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.activity-panel__event summary,
+.activity-panel__artifact-content summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--signal-active);
+}
+
+.activity-panel__event pre,
+.activity-panel__artifact-content pre {
+  max-height: 260px;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #080b0c;
+  color: var(--text);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.activity-panel__results {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.activity-panel__artifact {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--signal-structure);
+  border-radius: var(--radius-sm);
+  background: #080b0c;
+}
+
+.activity-panel__artifact-heading h3 {
+  margin: 2px 0 0;
+  font-size: 15px;
+}
+
+.activity-panel__artifact-heading .telemetry {
+  margin: 0;
+  color: var(--signal-active);
+  font-size: 11px;
+}
+
+.activity-panel__artifact > p {
+  margin: var(--space-2) 0;
+}
+
+.activity-panel__sources {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.activity-panel__sources > .telemetry {
+  color: var(--signal-build);
+}
+
+.activity-panel__sources li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+.activity-panel__source-kind {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+@media (max-width: 900px) {
+  .activity-panel__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .activity-panel__run-list ul {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+
+  .activity-panel__details {
+    max-height: none;
+  }
+}

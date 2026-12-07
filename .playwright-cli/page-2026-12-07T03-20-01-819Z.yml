@@ -1,0 +1,237 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Magtar home" [ref=e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=e6]: M
+      - generic [ref=e7]: MAGTAR
+    - navigation "Primary sections" [ref=e8]:
+      - button "Chat" [ref=e9] [cursor=pointer]
+      - button "Build" [ref=e10] [cursor=pointer]
+    - generic [ref=e11]:
+      - generic [ref=e171]:
+        - generic [ref=e172]: SYSTEM
+        - generic [ref=e173]: Find software engineering internships a…
+        - generic [ref=e174]: READY
+      - button "Open Settings" [ref=e12] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e13]: ⚙
+        - text: Settings
+  - generic [ref=e14]:
+    - complementary "Workspace navigation" [ref=e15]:
+      - generic [ref=e176]:
+        - generic [ref=e177]: WORKSPACE
+        - button "Activity" [ref=e179] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e180]: ◷
+          - text: Activity
+      - generic [ref=e181]:
+        - generic [ref=e182]: SYSTEMS
+        - paragraph [ref=e184]: Saved systemsappear here.
+    - main "build workspace" [ref=e185]:
+      - region "Find software engineering internships a…" [ref=e187]:
+        - generic [ref=e188]:
+          - generic [ref=e189]:
+            - paragraph [ref=e190]: MAGTAR / BUILD
+            - heading "Find software engineering internships a…" [level=1] [ref=e191]
+            - generic [ref=e192]: READY
+          - generic [ref=e193]:
+            - button "View activity" [ref=e194] [cursor=pointer]
+            - button "Save system" [ref=e195] [cursor=pointer]
+            - button "Save & run once" [ref=e196] [cursor=pointer]
+        - generic [ref=e197]:
+          - complementary "Workflow steps" [ref=e198]:
+            - generic [ref=e199]:
+              - generic [ref=e200]: STEPS
+              - generic [ref=e201]: READY
+            - generic [ref=e202]:
+              - group [ref=e203]:
+                - generic "RUN ACCESS Read-only · local sample data +" [ref=e204] [cursor=pointer]:
+                  - generic [ref=e205]: RUN ACCESS
+                  - generic [ref=e206]: Read-only · local sample data
+                  - text: +
+              - group [ref=e238]:
+                - generic "Build plan 5 steps +" [ref=e242] [cursor=pointer]:
+                  - text: Build plan
+                  - generic [ref=e240]: 5 steps
+                  - text: +
+              - region "Step index" [ref=e207]:
+                - list [ref=e243]:
+                  - listitem [ref=e244]:
+                    - button "01 Search bundled opportunities READY" [ref=e245] [cursor=pointer]:
+                      - generic [ref=e246]: "01"
+                      - generic [ref=e247]: Search bundled opportunities
+                      - generic [ref=e248]: READY
+                  - listitem [ref=e249]:
+                    - button "02 Normalize listing fields READY" [ref=e250] [cursor=pointer]:
+                      - generic [ref=e251]: "02"
+                      - generic [ref=e252]: Normalize listing fields
+                      - generic [ref=e253]: READY
+                  - listitem [ref=e254]:
+                    - button "03 Filter eligible matches READY" [ref=e255] [cursor=pointer]:
+                      - generic [ref=e256]: "03"
+                      - generic [ref=e257]: Filter eligible matches
+                      - generic [ref=e258]: READY
+                  - listitem [ref=e259]:
+                    - button "04 Rank best matches READY" [ref=e260] [cursor=pointer]:
+                      - generic [ref=e261]: "04"
+                      - generic [ref=e262]: Rank best matches
+                      - generic [ref=e263]: READY
+                  - listitem [ref=e264]:
+                    - button "05 Prepare match brief READY" [ref=e265] [cursor=pointer]:
+                      - generic [ref=e266]: "05"
+                      - generic [ref=e267]: Prepare match brief
+                      - generic [ref=e268]: READY
+          - region "Workflow system map" [ref=e209]:
+            - generic [ref=e211]:
+              - paragraph [ref=e212]: WORKFLOW
+              - paragraph [ref=e213]: 5 steps · 4 connections
+            - region "Workflow canvas" [ref=e214]:
+              - application [ref=e269]:
+                - generic [ref=e271]:
+                  - generic:
+                    - generic:
+                      - img:
+                        - group "Edge from node_0d3dbcf9-8e4a-4607-92e1-1b400463da60 to node_2b0f07da-3f12-4b92-bdbc-97f0803d12b7" [ref=e384] [cursor=pointer]:
+                          - generic [ref=e385]: opportunity records
+                      - img:
+                        - group "Edge from node_2b0f07da-3f12-4b92-bdbc-97f0803d12b7 to node_149553e6-6d0d-48f6-826a-7b70190fb34e" [ref=e387] [cursor=pointer]:
+                          - generic [ref=e390]: opportunity records
+                      - img:
+                        - group "Edge from node_149553e6-6d0d-48f6-826a-7b70190fb34e to node_512b0c4d-3635-49c3-9d10-37523920ff15" [ref=e392] [cursor=pointer]:
+                          - generic [ref=e393]: opportunity records
+                      - img:
+                        - group "Edge from node_512b0c4d-3635-49c3-9d10-37523920ff15 to node_95512617-8f2c-4e97-aeb9-aed0b090388c" [ref=e395] [cursor=pointer]:
+                          - generic [ref=e398]: ranked matches
+                    - generic:
+                      - group "Search bundled opportunities, ready" [ref=e288]:
+                        - article "Search bundled opportunities, ready" [ref=e289]:
+                          - generic [ref=e290]:
+                            - generic [ref=e291]:
+                              - generic [ref=e292]: source search
+                              - generic [ref=e293]: ready
+                            - heading "Search bundled opportunities" [level=3] [ref=e294]
+                            - paragraph [ref=e295]: Gather internship and hackathon listings from bundled sample data for summer roles.
+                            - generic [ref=e296]:
+                              - generic [ref=e297]: IN 0
+                              - generic [ref=e298]: OUT 1
+                          - generic [ref=e299]:
+                            - generic [ref=e300]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e301]'
+                      - group "Normalize listing fields, ready" [ref=e302]:
+                        - article "Normalize listing fields, ready" [ref=e303]:
+                          - generic [ref=e304]:
+                            - 'generic "Input: Opportunities" [ref=e305]'
+                            - generic [ref=e306]: Opportunities
+                          - generic [ref=e307]:
+                            - generic [ref=e308]:
+                              - generic [ref=e309]: normalize
+                              - generic [ref=e310]: ready
+                            - heading "Normalize listing fields" [level=3] [ref=e311]
+                            - paragraph [ref=e312]: Standardize titles, locations, skills, deadlines, and URLs into a common schema.
+                            - generic [ref=e313]:
+                              - generic [ref=e314]: IN 1
+                              - generic [ref=e315]: OUT 1
+                          - generic [ref=e316]:
+                            - generic [ref=e317]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e318]'
+                      - group "Filter eligible matches, ready" [ref=e319]:
+                        - article "Filter eligible matches, ready" [ref=e320]:
+                          - generic [ref=e321]:
+                            - 'generic "Input: Opportunities" [ref=e322]'
+                            - generic [ref=e323]: Opportunities
+                          - generic [ref=e324]:
+                            - generic [ref=e325]:
+                              - generic [ref=e326]: eligibility filter
+                              - generic [ref=e327]: ready
+                            - heading "Filter eligible matches" [level=3] [ref=e328]
+                            - paragraph [ref=e329]: Keep remote or Bengaluru roles needing Python/React with at least 14 days before deadlines.
+                            - generic [ref=e330]:
+                              - generic [ref=e331]: IN 1
+                              - generic [ref=e332]: OUT 1
+                          - generic [ref=e333]:
+                            - generic [ref=e334]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e335]'
+                      - group "Rank best matches, ready" [ref=e336]:
+                        - article "Rank best matches, ready" [ref=e337]:
+                          - generic [ref=e338]:
+                            - 'generic "Input: Opportunities" [ref=e339]'
+                            - generic [ref=e340]: Opportunities
+                          - generic [ref=e341]:
+                            - generic [ref=e342]:
+                              - generic [ref=e343]: rank
+                              - generic [ref=e344]: ready
+                            - heading "Rank best matches" [level=3] [ref=e345]
+                            - paragraph [ref=e346]: Score by skill fit, location preference, and deadline lead time; sort top results.
+                            - generic [ref=e347]:
+                              - generic [ref=e348]: IN 1
+                              - generic [ref=e349]: OUT 1
+                          - generic [ref=e350]:
+                            - generic [ref=e351]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e352]'
+                      - group "Prepare match brief, ready" [ref=e353]:
+                        - article "Prepare match brief, ready" [ref=e354]:
+                          - generic [ref=e355]:
+                            - 'generic "Input: Opportunities" [ref=e356]'
+                            - generic [ref=e357]: Opportunities
+                          - generic [ref=e358]:
+                            - generic [ref=e359]:
+                              - generic [ref=e360]: prepare brief
+                              - generic [ref=e361]: ready
+                            - heading "Prepare match brief" [level=3] [ref=e362]
+                            - paragraph [ref=e363]: Summarize top internships and hackathons with rationale and key deadlines.
+                            - generic [ref=e364]:
+                              - generic [ref=e365]: IN 1
+                              - generic [ref=e366]: OUT 1
+                          - generic [ref=e367]:
+                            - generic [ref=e368]: Review brief
+                            - 'generic "Output: Review brief" [ref=e369]'
+                - generic "Control Panel" [ref=e370]:
+                  - button "Zoom In" [ref=e371] [cursor=pointer]
+                  - button "Zoom Out" [ref=e374] [cursor=pointer]
+                  - button "Fit View" [ref=e377] [cursor=pointer]
+                - link "React Flow attribution" [ref=e381] [cursor=pointer]:
+                  - /url: https://reactflow.dev/attribution
+                  - text: React Flow
+          - complementary "Selected component inspector" [ref=e223]:
+            - generic [ref=e224]:
+              - generic [ref=e225]: INSPECTOR
+              - generic [ref=e400]: READY
+            - generic [ref=e226]:
+              - paragraph [ref=e401]: eligibility filter
+              - heading "Filter eligible matches" [level=2] [ref=e402]
+              - generic [ref=e403]: STEP NAME
+              - textbox "STEP NAME" [ref=e404]: Filter eligible matches
+              - generic [ref=e405]: PURPOSE
+              - textbox "PURPOSE" [ref=e406]: Keep remote or Bengaluru roles needing Python/React with at least 14 days before deadlines.
+              - button "Apply change to this step" [ref=e407] [cursor=pointer]
+              - region "QUICK EDIT" [ref=e408]:
+                - paragraph [ref=e409]: QUICK EDIT
+                - paragraph [ref=e410]: Preview a supported change before applying it to this step.
+                - generic [ref=e411]:
+                  - generic [ref=e412]: CHANGE REQUEST
+                  - textbox "CHANGE REQUEST" [ref=e413]:
+                    - /placeholder: "For example: only keep listings with deadlines at least two weeks away."
+                  - button "Preview change" [disabled] [ref=e414]
+              - group [ref=e415]:
+                - generic "Advanced configuration −" [active] [ref=e417] [cursor=pointer]
+                - text: CONFIGURATION / JSON
+                - textbox "CONFIGURATION / JSON" [ref=e418]: "{ \"acceptedLocations\": [ \"Remote\", \"India\" ], \"minimumDeadlineDays\": 14, \"interests\": [ \"typescript\", \"react\", \"design\" ] }"
+                - generic [ref=e419]:
+                  - heading "Data ports and access" [level=3] [ref=e420]
+                  - generic [ref=e421]:
+                    - strong [ref=e422]: Inputs
+                    - generic [ref=e423]: Opportunities · opportunity-list
+                  - generic [ref=e424]:
+                    - strong [ref=e425]: Outputs
+                    - generic [ref=e426]: Opportunities · opportunity-list
+                  - generic [ref=e427]:
+                    - strong [ref=e428]: Access
+                    - generic [ref=e429]: None requested · bundled fixture data
+                  - generic [ref=e430]:
+                    - strong [ref=e431]: Latest result
+                    - generic [ref=e432]: No run output yet
+        - form "Operator" [ref=e231]:
+          - generic [ref=e232]:
+            - generic [ref=e233]: OPERATOR
+            - status [ref=e234]: Ready to review or run.
+          - generic [ref=e235]:
+            - textbox "Describe a new system or update this one…" [ref=e236]: Find software engineering internships and hackathons for a student in Bengaluru this summer. I know Python and React, prefer remote or Bengaluru roles, and need at least two weeks before deadlines. Please summarize the best matches and build a system to find them.
+            - button "Rebuild" [ref=e383] [cursor=pointer]

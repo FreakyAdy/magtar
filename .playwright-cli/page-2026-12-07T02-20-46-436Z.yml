@@ -1,0 +1,72 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Magtar home" [ref=e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=e6]: M
+      - generic [ref=e7]: MAGTAR
+    - navigation "Primary sections" [ref=e8]:
+      - button "Chat" [ref=e9] [cursor=pointer]
+      - button "Build" [ref=e10] [cursor=pointer]
+    - button "Open Settings" [active] [ref=e12] [cursor=pointer]:
+      - generic [aria-hidden] [ref=e13]: ⚙
+      - text: Settings
+  - generic [ref=e14]:
+    - complementary "Workspace navigation" [ref=e15]:
+      - generic [ref=e41]:
+        - generic [ref=e42]: WORKSPACE
+        - button "Activity" [ref=e44] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e45]: ◷
+          - text: Activity
+      - generic [ref=e46]:
+        - generic [ref=e47]: SYSTEMS
+        - paragraph [ref=e49]: Saved systemsappear here.
+    - main "settings workspace" [ref=e50]:
+      - main "Settings" [ref=e52]:
+        - generic [ref=e53]:
+          - button "Back to workspace" [ref=e54] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e55]: ←
+            - text: Back
+          - generic [ref=e56]:
+            - paragraph [ref=e57]: MAGTAR / PREFERENCES
+            - heading "Settings" [level=1] [ref=e58]
+            - paragraph [ref=e59]: Choose how Magtar plans systems. Your saved model settings stay on this device.
+        - generic [ref=e60]:
+          - region "OpenCode ACP" [ref=e61]:
+            - generic [ref=e62]:
+              - generic [ref=e63]:
+                - paragraph [ref=e64]: RECOMMENDED FOR TESTING
+                - heading "OpenCode ACP" [level=2] [ref=e65]
+              - generic [ref=e66]: Not connected
+            - paragraph [ref=e67]: Starts OpenCode on this computer and selects Big Pickle for the current Magtar session. It uses the provider account already configured in OpenCode.
+            - generic [ref=e68]:
+              - button "Connect OpenCode" [ref=e69] [cursor=pointer]
+              - button "In use" [disabled] [ref=e70]
+          - region "OpenAI-compatible model" [ref=e71]:
+            - generic [ref=e72]:
+              - generic [ref=e73]:
+                - paragraph [ref=e74]: LOCAL OR API-COMPATIBLE
+                - heading "OpenAI-compatible model" [level=2] [ref=e75]
+              - generic [ref=e76]: Optional
+            - paragraph [ref=e77]: Use Ollama, LM Studio, or a compatible HTTPS endpoint. Local models need no API key. Remote endpoints require a key saved in the desktop credential store.
+            - generic [ref=e78]:
+              - generic [ref=e79]:
+                - generic [ref=e80]: API base URL
+                - textbox "API base URL For example, http://127.0.0.1:11434/v1" [ref=e81]:
+                  - /placeholder: http://127.0.0.1:11434/v1
+                  - text: http://127.0.0.1:11434/v1
+                - generic [ref=e82]: For example, http://127.0.0.1:11434/v1
+              - generic [ref=e83]:
+                - generic [ref=e84]: Model name
+                - textbox "Model name" [ref=e85]:
+                  - /placeholder: For example, qwen2.5-coder:14b
+            - generic [ref=e86]:
+              - generic [ref=e87]: API key
+              - generic [ref=e88]:
+                - textbox "API key" [disabled] [ref=e89]:
+                  - /placeholder: Optional for local models
+                - button "Save key" [disabled] [ref=e90]
+              - generic [ref=e91]: API keys require Magtar Desktop. Browser preview supports local endpoints without a key.
+            - generic [ref=e92]:
+              - button "Save model settings" [ref=e93] [cursor=pointer]
+              - button "Test connection" [disabled] [ref=e94]
+              - button "Use this model" [disabled] [ref=e95]

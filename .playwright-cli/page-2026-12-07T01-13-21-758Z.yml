@@ -1,0 +1,62 @@
+- generic [ref=f3e3]:
+  - banner [ref=f3e4]:
+    - link "Magtar home" [ref=f3e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=f3e6]: M
+      - generic [ref=f3e7]: MAGTAR
+      - generic [ref=f3e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=f3e9]:
+      - button "01 Chat" [ref=f3e10] [cursor=pointer]:
+        - generic [ref=f3e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=f3e12] [cursor=pointer]:
+        - generic [ref=f3e13]: "02"
+        - text: Build
+    - generic [ref=f3e14]:
+      - generic [ref=f3e15]: SYSTEM
+      - generic [ref=f3e16]: Opportunity Discovery
+      - generic [ref=f3e17]: READY
+  - generic [ref=f3e19]:
+    - complementary "Workspace navigation" [ref=f3e20]:
+      - generic [ref=f3e21]:
+        - generic [ref=f3e22]:
+          - generic [ref=f3e23]: WORKSPACE
+          - generic [ref=f3e24]: M-01
+        - button "Activity" [ref=f3e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f3e26]: ◷
+          - text: Activity
+      - generic [ref=f3e27]:
+        - generic [ref=f3e28]:
+          - generic [ref=f3e29]: SYSTEMS
+          - generic [ref=f3e30]: "01"
+        - list [ref=f3e44]:
+          - listitem [ref=f3e45]:
+            - button "Opportunity Discovery V1 · ready" [ref=f3e46] [cursor=pointer]:
+              - generic [ref=f3e47]: Opportunity Discovery
+              - generic [ref=f3e48]: V1 · ready
+      - generic [ref=f3e32]: LOCAL WORKSPACE
+    - main "chat workspace" [ref=f3e291]:
+      - region "Chat" [ref=f3e50]:
+        - generic [ref=f3e51]:
+          - heading "Chat" [level=1] [ref=f3e52]
+          - generic "Local mock provider" [ref=f3e53]: LOCAL MOCK
+        - region "Conversation" [ref=f3e56]:
+          - article [ref=f3e292]:
+            - generic [ref=f3e293]:
+              - paragraph [ref=f3e294]: YOU
+              - paragraph [ref=f3e295]: Find local model support for OpenCode ACP
+            - generic [ref=f3e298]:
+              - paragraph [ref=f3e299]: OPERATOR / LOCAL MOCK
+              - paragraph [ref=f3e300]: A draft system is ready to review. Nothing has run yet.
+              - button "Open in Build" [ref=f3e301] [cursor=pointer]
+        - generic [ref=f3e62]:
+          - generic [ref=f3e63]:
+            - textbox "Message Magtar" [ref=f3e64]:
+              - /placeholder: Message Magtar…
+            - button "Send" [disabled] [ref=f3e65]
+          - paragraph [ref=f3e66]: Enter to send · Shift+Enter for a new line
+      - text: + −
+  - contentinfo "Application status" [ref=f3e39]:
+    - generic [ref=f3e40]: MOCK PROVIDERS
+    - generic [ref=f3e42]: DATA STAYS ON THIS DEVICE
+    - generic [ref=f3e43]: BUILD 0.1 / CHAT

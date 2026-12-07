@@ -1,0 +1,71 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Magtar home" [ref=e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=e6]: M
+      - generic [ref=e7]: MAGTAR
+      - generic [ref=e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=e9]:
+      - button "01 Chat" [ref=e10] [cursor=pointer]:
+        - generic [ref=e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=e12] [cursor=pointer]:
+        - generic [ref=e13]: "02"
+        - text: Build
+    - generic [ref=e14]:
+      - generic [ref=e15]: SYSTEM
+      - generic [ref=e16]: No system selected
+      - generic [ref=e17]: STANDBY
+  - generic [ref=e19]:
+    - complementary "Workspace navigation" [ref=e20]:
+      - generic [ref=e21]:
+        - generic [ref=e22]:
+          - generic [ref=e23]: WORKSPACE
+          - generic [ref=e24]: M-01
+        - button "Activity" [ref=e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e26]: ◷
+          - text: Activity
+      - generic [ref=e27]:
+        - generic [ref=e28]:
+          - generic [ref=e29]: SYSTEMS
+          - generic [ref=e30]: "00"
+        - paragraph [ref=e31]: Saved systemsappear here.
+      - generic [ref=e32]: LOCAL WORKSPACE
+    - main "chat workspace" [ref=e35]:
+      - region "Start with the outcome." [ref=e45]:
+        - generic [ref=e46]:
+          - generic [ref=e47]:
+            - paragraph [ref=e48]: CHAT / OPERATOR ONLINE
+            - heading "Start with the outcome." [level=1] [ref=e49]
+            - paragraph [ref=e50]: Ask a question or describe something you want to repeat. When a goal would work better as a system, review a plan and open it in Build.
+          - generic "Local deterministic preview" [ref=e51]: LOCAL PREVIEW
+        - region "Conversation" [ref=e54]:
+          - article [ref=e71]:
+            - generic [ref=e72]:
+              - paragraph [ref=e73]: YOU
+              - paragraph [ref=e74]: Find software engineering internships and hackathons for a student in Bengaluru this summer. I know Python and React, and I only want opportunities with deadlines at least two weeks away.
+            - generic [ref=e77]:
+              - paragraph [ref=e78]: OPERATOR / PLAN READY
+              - paragraph [ref=e79]: I can shape this into a reusable system. This preview uses deterministic mock components; it will create a draft for review and won’t run anything.
+              - region "Draft plan preview" [ref=e80]:
+                - generic [ref=e81]:
+                  - generic [ref=e82]: PLAN PREVIEW
+                  - generic [ref=e83]: DRAFT
+                - list [ref=e84]:
+                  - listitem [ref=e85]: Collect opportunities from the selected source set
+                  - listitem [ref=e86]: Normalize eligibility, location, and deadline details
+                  - listitem [ref=e87]: Match listings against the criteria you provide
+                  - listitem [ref=e88]: Prepare a ranked brief with source references
+                - paragraph [ref=e89]: You can inspect and change every step in Build before a run.
+                - button "Open this plan in Build" [ref=e90] [cursor=pointer]
+        - generic [ref=e65]:
+          - generic [ref=e66]: What would you like to do?
+          - generic [ref=e67]:
+            - textbox "What would you like to do?" [ref=e68]:
+              - /placeholder: Describe the result you want…
+            - button "Send" [disabled] [ref=e69]
+          - paragraph [ref=e70]: Enter to send · Shift+Enter for a new line · Build starts only when you choose it.
+  - contentinfo "Application status" [ref=e39]:
+    - generic [ref=e40]: MOCK PROVIDERS
+    - generic [ref=e42]: DATA STAYS ON THIS DEVICE
+    - generic [ref=e43]: BUILD 0.1 / CHAT

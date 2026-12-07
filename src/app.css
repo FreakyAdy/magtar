@@ -1,0 +1,74 @@
+.build-route {
+  display: flex;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.build-route > .build-workspace {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.main-surface > [hidden] {
+  display: none !important;
+}
+
+.main-surface > :not([hidden]) {
+  min-height: 100%;
+}
+
+.main-surface > .build-route:not([hidden]) {
+  min-height: 0;
+  height: 100%;
+}
+
+.chat-screen {
+  min-height: 100%;
+}
+
+.activity-panel {
+  min-height: 100%;
+}
+
+.route-loading,
+.boot-state {
+  display: grid;
+  min-height: 240px;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  padding: clamp(24px, 5vw, 64px);
+}
+
+.route-loading .telemetry {
+  color: var(--signal-build);
+}
+
+.app-error {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 14px 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--signal-blocked);
+  background: rgb(255 59 48 / 8%);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.app-error button {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 4px 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-error {
+    transition: none;
+  }
+}

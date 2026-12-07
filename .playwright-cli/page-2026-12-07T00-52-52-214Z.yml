@@ -1,0 +1,55 @@
+- generic [ref=f1e3]:
+  - banner [ref=f1e4]:
+    - link "Magtar home" [ref=f1e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=f1e6]: M
+      - generic [ref=f1e7]: MAGTAR
+      - generic [ref=f1e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=f1e9]:
+      - button "01 Chat" [active] [ref=f1e10] [cursor=pointer]:
+        - generic [ref=f1e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=f1e12] [cursor=pointer]:
+        - generic [ref=f1e13]: "02"
+        - text: Build
+    - generic [ref=f1e14]:
+      - generic [ref=f1e15]: SYSTEM
+      - generic [ref=f1e16]: Opportunity Discovery
+      - generic [ref=f1e17]: READY
+  - generic [ref=f1e19]:
+    - complementary "Workspace navigation" [ref=f1e20]:
+      - generic [ref=f1e21]:
+        - generic [ref=f1e22]:
+          - generic [ref=f1e23]: WORKSPACE
+          - generic [ref=f1e24]: M-01
+        - button "Activity" [ref=f1e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f1e26]: ◷
+          - text: Activity
+      - generic [ref=f1e27]:
+        - generic [ref=f1e28]:
+          - generic [ref=f1e29]: SYSTEMS
+          - generic [ref=f1e30]: "01"
+        - list [ref=f1e44]:
+          - listitem [ref=f1e45]:
+            - button "Opportunity Discovery V1 · ready" [ref=f1e46] [cursor=pointer]:
+              - generic [ref=f1e47]: Opportunity Discovery
+              - generic [ref=f1e48]: V1 · ready
+      - generic [ref=f1e32]: LOCAL WORKSPACE
+    - main "chat workspace" [ref=f1e569]:
+      - region "Chat" [ref=f1e570]:
+        - generic [ref=f1e571]:
+          - heading "Chat" [level=1] [ref=f1e572]
+          - generic "Local mock provider" [ref=f1e573]: LOCAL MOCK
+        - region "Conversation" [ref=f1e576]:
+          - paragraph [ref=f1e581]: What can I help with?
+        - generic [ref=f1e582]:
+          - generic [ref=f1e583]:
+            - textbox "Message Magtar" [ref=f1e584]:
+              - /placeholder: Message Magtar…
+            - button "Send" [disabled] [ref=f1e585]
+          - paragraph [ref=f1e586]: Enter to send · Shift+Enter for a new line
+      - text: + +
+  - contentinfo "Application status" [ref=f1e39]:
+    - generic [ref=f1e40]: MOCK PROVIDERS
+    - generic [ref=f1e42]: DATA STAYS ON THIS DEVICE
+    - generic [ref=f1e43]: BUILD 0.1 / CHAT

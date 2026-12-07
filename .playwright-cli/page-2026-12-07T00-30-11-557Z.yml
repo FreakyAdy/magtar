@@ -1,0 +1,260 @@
+- generic [ref=f2e3]:
+  - banner [ref=f2e4]:
+    - link "Magtar home" [ref=f2e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=f2e6]: M
+      - generic [ref=f2e7]: MAGTAR
+      - generic [ref=f2e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=f2e9]:
+      - button "01 Chat" [ref=f2e10] [cursor=pointer]:
+        - generic [ref=f2e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=f2e12] [cursor=pointer]:
+        - generic [ref=f2e13]: "02"
+        - text: Build
+    - generic [ref=f2e14]:
+      - generic [ref=f2e15]: SYSTEM
+      - generic [ref=f2e16]: Opportunity Discovery
+      - generic [ref=f2e17]: READY
+  - generic [ref=f2e19]:
+    - complementary "Workspace navigation" [ref=f2e20]:
+      - generic [ref=f2e21]:
+        - generic [ref=f2e22]:
+          - generic [ref=f2e23]: WORKSPACE
+          - generic [ref=f2e24]: M-01
+        - button "Activity" [ref=f2e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f2e26]: ◷
+          - text: Activity
+      - generic [ref=f2e27]:
+        - generic [ref=f2e28]:
+          - generic [ref=f2e29]: SYSTEMS
+          - generic [ref=f2e30]: "00"
+        - paragraph [ref=f2e31]: Saved systemsappear here.
+      - generic [ref=f2e32]: LOCAL WORKSPACE
+    - main "build workspace" [ref=f2e88]:
+      - region "Opportunity Discovery" [ref=f2e90]:
+        - generic [ref=f2e91]:
+          - generic [ref=f2e92]:
+            - paragraph [ref=f2e93]: MAGTAR / BUILD
+            - heading "Opportunity Discovery" [level=1] [ref=f2e94]
+            - generic [ref=f2e95]: READY
+          - generic [ref=f2e96]:
+            - button "View activity" [ref=f2e97] [cursor=pointer]
+            - button "Save system" [ref=f2e98] [cursor=pointer]
+            - button "Save & run once" [ref=f2e99] [cursor=pointer]
+        - generic [ref=f2e100]:
+          - complementary "Build conversation" [ref=f2e101]:
+            - generic [ref=f2e102]:
+              - generic [ref=f2e103]: OPERATOR
+              - generic [ref=f2e104]: READY
+            - generic [ref=f2e105]:
+              - paragraph [ref=f2e108]: The draft is ready for review. Check access and edit any step before running.
+              - generic [ref=f2e109]:
+                - generic [ref=f2e110]: SYSTEM GOAL
+                - textbox "SYSTEM GOAL" [ref=f2e111]:
+                  - /placeholder: Describe the result you want…
+                  - text: Find software engineering internships and hackathons for a student in Bengaluru this summer. I know Python and React, and I only want opportunities with deadlines at least two weeks away.
+                - button "Regenerate draft" [ref=f2e153] [cursor=pointer]
+              - region "Build plan" [ref=f2e154]:
+                - paragraph [ref=f2e155]: PLAN / 5 STEPS
+                - list [ref=f2e156]:
+                  - listitem [ref=f2e157]: Collect opportunities
+                  - listitem [ref=f2e158]: Normalize listings
+                  - listitem [ref=f2e159]: Check fit and timing
+                  - listitem [ref=f2e160]: Rank matches
+                  - listitem [ref=f2e161]: Prepare a review brief
+              - region "Workflow steps" [ref=f2e113]:
+                - paragraph [ref=f2e114]: STEP INDEX
+                - list [ref=f2e162]:
+                  - listitem [ref=f2e163]:
+                    - button "01 Collect opportunities READY" [ref=f2e220] [cursor=pointer]:
+                      - generic [ref=f2e165]: "01"
+                      - generic [ref=f2e166]: Collect opportunities
+                      - generic [ref=f2e167]: READY
+                  - listitem [ref=f2e168]:
+                    - button "02 Normalize listings READY" [ref=f2e221] [cursor=pointer]:
+                      - generic [ref=f2e170]: "02"
+                      - generic [ref=f2e171]: Normalize listings
+                      - generic [ref=f2e172]: READY
+                  - listitem [ref=f2e222]:
+                    - button "03 Check fit and timing READY" [active] [ref=f2e223] [cursor=pointer]:
+                      - generic [ref=f2e224]: "03"
+                      - generic [ref=f2e225]: Check fit and timing
+                      - generic [ref=f2e226]: READY
+                  - listitem [ref=f2e227]:
+                    - button "04 Rank matches READY" [ref=f2e228] [cursor=pointer]:
+                      - generic [ref=f2e229]: "04"
+                      - generic [ref=f2e230]: Rank matches
+                      - generic [ref=f2e231]: READY
+                  - listitem [ref=f2e232]:
+                    - button "05 Prepare a review brief READY" [ref=f2e233] [cursor=pointer]:
+                      - generic [ref=f2e234]: "05"
+                      - generic [ref=f2e235]: Prepare a review brief
+                      - generic [ref=f2e236]: READY
+          - region "Workflow system map" [ref=f2e116]:
+            - generic [ref=f2e117]:
+              - generic [ref=f2e118]:
+                - paragraph [ref=f2e119]: LIVE SYSTEM MAP
+                - paragraph [ref=f2e120]: 5 steps · 4 connections
+              - button "Activity" [ref=f2e121] [cursor=pointer]
+            - region "Workflow canvas" [ref=f2e122]:
+              - application [ref=f2e173]:
+                - generic [ref=f2e175]:
+                  - generic:
+                    - generic:
+                      - img:
+                        - group "Edge from node_154ed68d-015e-42c8-a7ef-41c7624d8501 to node_d94823b3-741b-4270-95a6-b43595445fd2" [ref=f2e304] [cursor=pointer]:
+                          - generic [ref=f2e305]: opportunity records
+                      - img:
+                        - group "Edge from node_d94823b3-741b-4270-95a6-b43595445fd2 to node_12db49cb-c628-4009-9191-9164b367b341" [ref=f2e307] [cursor=pointer]:
+                          - generic [ref=f2e308]: opportunity records
+                      - img:
+                        - group "Edge from node_12db49cb-c628-4009-9191-9164b367b341 to node_09bce9f1-04b5-4da5-9c70-0b4b3dd09b5e" [ref=f2e310] [cursor=pointer]:
+                          - generic [ref=f2e311]: opportunity records
+                      - img:
+                        - group "Edge from node_09bce9f1-04b5-4da5-9c70-0b4b3dd09b5e to node_46680db2-0917-45c9-9769-43af3fba75bd" [ref=f2e313] [cursor=pointer]:
+                          - generic [ref=f2e314]: ranked matches
+                    - generic:
+                      - group "Collect opportunities, ready" [ref=f2e249]:
+                        - article "Collect opportunities, ready" [ref=f2e250]:
+                          - generic [ref=f2e178]:
+                            - generic [ref=f2e179]:
+                              - generic [ref=f2e180]: source search
+                              - generic [ref=f2e181]: ready
+                            - heading "Collect opportunities" [level=3] [ref=f2e182]
+                            - paragraph [ref=f2e183]: Loads a small local fixture of internship and hackathon listings.
+                            - generic [ref=f2e184]:
+                              - generic [ref=f2e185]: IN 0
+                              - generic [ref=f2e186]: OUT 1
+                          - generic [ref=f2e187]:
+                            - generic [ref=f2e188]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f2e189]'
+                      - group "Normalize listings, ready" [ref=f2e251]:
+                        - article "Normalize listings, ready" [ref=f2e252]:
+                          - generic [ref=f2e192]:
+                            - 'generic "Input: Opportunities" [ref=f2e193]'
+                            - generic [ref=f2e194]: Opportunities
+                          - generic [ref=f2e195]:
+                            - generic [ref=f2e196]:
+                              - generic [ref=f2e197]: normalize
+                              - generic [ref=f2e198]: ready
+                            - heading "Normalize listings" [level=3] [ref=f2e199]
+                            - paragraph [ref=f2e200]: Removes duplicate fixture entries and makes fields consistent.
+                            - generic [ref=f2e201]:
+                              - generic [ref=f2e202]: IN 1
+                              - generic [ref=f2e203]: OUT 1
+                          - generic [ref=f2e204]:
+                            - generic [ref=f2e205]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f2e206]'
+                      - group "Check fit and timing, ready" [ref=f2e253]:
+                        - article "Check fit and timing, ready" [ref=f2e254]:
+                          - generic [ref=f2e255]:
+                            - 'generic "Input: Opportunities" [ref=f2e256]'
+                            - generic [ref=f2e257]: Opportunities
+                          - generic [ref=f2e258]:
+                            - generic [ref=f2e259]:
+                              - generic [ref=f2e260]: eligibility filter
+                              - generic [ref=f2e261]: ready
+                            - heading "Check fit and timing" [level=3] [ref=f2e262]
+                            - paragraph [ref=f2e263]: Keeps opportunities in the requested region with enough time to apply.
+                            - generic [ref=f2e264]:
+                              - generic [ref=f2e265]: IN 1
+                              - generic [ref=f2e266]: OUT 1
+                          - generic [ref=f2e267]:
+                            - generic [ref=f2e268]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f2e269]'
+                      - group "Rank matches, ready" [ref=f2e270]:
+                        - article "Rank matches, ready" [ref=f2e271]:
+                          - generic [ref=f2e272]:
+                            - 'generic "Input: Opportunities" [ref=f2e273]'
+                            - generic [ref=f2e274]: Opportunities
+                          - generic [ref=f2e275]:
+                            - generic [ref=f2e276]:
+                              - generic [ref=f2e277]: rank
+                              - generic [ref=f2e278]: ready
+                            - heading "Rank matches" [level=3] [ref=f2e279]
+                            - paragraph [ref=f2e280]: Orders matches by skill overlap and closing date.
+                            - generic [ref=f2e281]:
+                              - generic [ref=f2e282]: IN 1
+                              - generic [ref=f2e283]: OUT 1
+                          - generic [ref=f2e284]:
+                            - generic [ref=f2e285]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f2e286]'
+                      - group "Prepare a review brief, ready" [ref=f2e287]:
+                        - article "Prepare a review brief, ready" [ref=f2e288]:
+                          - generic [ref=f2e289]:
+                            - 'generic "Input: Opportunities" [ref=f2e290]'
+                            - generic [ref=f2e291]: Opportunities
+                          - generic [ref=f2e292]:
+                            - generic [ref=f2e293]:
+                              - generic [ref=f2e294]: prepare brief
+                              - generic [ref=f2e295]: ready
+                            - heading "Prepare a review brief" [level=3] [ref=f2e296]
+                            - paragraph [ref=f2e297]: Creates a draft-only summary with fixture source labels.
+                            - generic [ref=f2e298]:
+                              - generic [ref=f2e299]: IN 1
+                              - generic [ref=f2e300]: OUT 1
+                          - generic [ref=f2e301]:
+                            - generic [ref=f2e302]: Review brief
+                            - 'generic "Output: Review brief" [ref=f2e303]'
+                - generic "Control Panel" [ref=f2e207]:
+                  - button "Zoom In" [ref=f2e208] [cursor=pointer]
+                  - button "Zoom Out" [ref=f2e211] [cursor=pointer]
+                  - button "Fit View" [ref=f2e214] [cursor=pointer]
+                - link "React Flow attribution" [ref=f2e218] [cursor=pointer]:
+                  - /url: https://reactflow.dev/attribution
+                  - text: React Flow
+            - region "Relay Council mock review" [ref=f2e131]:
+              - generic [ref=f2e132]:
+                - generic [ref=f2e133]: RELAY COUNCIL / MOCK REVIEW
+                - generic [ref=f2e134]: Advice only · never grants access
+              - generic [ref=f2e135]:
+                - generic [ref=f2e136]:
+                  - strong [ref=f2e137]: ANALYST
+                  - generic [ref=f2e138]: ✓ Graph valid
+                - generic [ref=f2e139]:
+                  - strong [ref=f2e140]: GUARDIAN
+                  - generic [ref=f2e141]: ✓ Local fixtures · read-only
+                - generic [ref=f2e142]:
+                  - strong [ref=f2e143]: ADVOCATE
+                  - generic [ref=f2e144]: ✓ Goal retained
+          - complementary "Selected component inspector" [ref=f2e145]:
+            - generic [ref=f2e146]:
+              - generic [ref=f2e147]: INSPECTOR
+              - generic [ref=f2e316]: READY
+            - generic [ref=f2e148]:
+              - paragraph [ref=f2e317]: eligibility filter
+              - heading "Check fit and timing" [level=2] [ref=f2e318]
+              - generic [ref=f2e319]: STEP NAME
+              - textbox "STEP NAME" [ref=f2e320]: Check fit and timing
+              - generic [ref=f2e321]: PURPOSE
+              - textbox "PURPOSE" [ref=f2e322]: Keeps opportunities in the requested region with enough time to apply.
+              - generic [ref=f2e323]: CONFIGURATION / JSON
+              - textbox "CONFIGURATION / JSON" [ref=f2e324]: "{ \"acceptedLocations\": [ \"Remote\", \"India\" ], \"minimumDeadlineDays\": 14, \"interests\": [ \"typescript\", \"react\", \"design\" ] }"
+              - button "Apply change to this step" [ref=f2e325] [cursor=pointer]
+              - region "ASK OPERATOR / LOCAL MOCK" [ref=f2e326]:
+                - paragraph [ref=f2e327]: ASK OPERATOR / LOCAL MOCK
+                - paragraph [ref=f2e328]: Request a scoped change to this step. The preview will not edit the graph until you apply it.
+                - generic [ref=f2e329]:
+                  - generic [ref=f2e330]: CHANGE REQUEST
+                  - textbox "CHANGE REQUEST" [ref=f2e331]:
+                    - /placeholder: "For example: only keep listings with deadlines at least two weeks away."
+                  - button "Preview scoped change" [disabled] [ref=f2e332]
+              - generic [ref=f2e333]:
+                - heading "Data ports" [level=3] [ref=f2e334]
+                - generic [ref=f2e335]:
+                  - strong [ref=f2e336]: Inputs
+                  - generic [ref=f2e337]: Opportunities · opportunity-list
+                - generic [ref=f2e338]:
+                  - strong [ref=f2e339]: Outputs
+                  - generic [ref=f2e340]: Opportunities · opportunity-list
+                - generic [ref=f2e341]:
+                  - strong [ref=f2e342]: Access
+                  - generic [ref=f2e343]: None required · local mock
+                - generic [ref=f2e344]:
+                  - strong [ref=f2e345]: Latest result
+                  - generic [ref=f2e346]: No run output yet
+  - contentinfo "Application status" [ref=f2e63]:
+    - generic [ref=f2e64]: MOCK PROVIDERS
+    - generic [ref=f2e66]: DATA STAYS ON THIS DEVICE
+    - generic [ref=f2e67]: BUILD 0.1 / BUILD

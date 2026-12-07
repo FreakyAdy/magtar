@@ -1,0 +1,216 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Magtar home" [ref=e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=e6]: M
+      - generic [ref=e7]: MAGTAR
+    - navigation "Primary sections" [ref=e8]:
+      - button "Chat" [ref=e9] [cursor=pointer]
+      - button "Build" [ref=e10] [cursor=pointer]
+    - generic [ref=e11]:
+      - generic [ref=e1144]:
+        - generic [ref=e1145]: SYSTEM
+        - generic [ref=e1146]: Find software engineering internship op…
+        - generic [ref=e1147]: READY
+      - button "Open Settings" [ref=e12] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e13]: ⚙
+        - text: Settings
+  - generic [ref=e14]:
+    - complementary "Workspace navigation" [ref=e15]:
+      - generic [ref=e1149]:
+        - generic [ref=e1150]: WORKSPACE
+        - button "Activity" [ref=e1152] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e1153]: ◷
+          - text: Activity
+      - generic [ref=e1154]:
+        - generic [ref=e1155]: SYSTEMS
+        - list [ref=e1157]:
+          - listitem [ref=e1325]:
+            - button "Find software engineering internship op… V1 · ready" [ref=e1326] [cursor=pointer]:
+              - generic [ref=e1327]: Find software engineering internship op…
+              - generic [ref=e1328]: V1 · ready
+          - listitem [ref=e1158]:
+            - button "Find software engineering internships a… V1 · ready" [ref=e1159] [cursor=pointer]:
+              - generic [ref=e1160]: Find software engineering internships a…
+              - generic [ref=e1161]: V1 · ready
+    - main "build workspace" [ref=e1162]:
+      - alert [ref=e1329]:
+        - generic [ref=e1330]: "Run stopped: repositories.runRepository.appendRunEmission is not a function"
+        - button "Dismiss" [ref=e1331] [cursor=pointer]
+      - region "Find software engineering internship op…" [ref=e1163]:
+        - generic [ref=e188]:
+          - generic [ref=e189]:
+            - paragraph [ref=e190]: MAGTAR / BUILD
+            - heading "Find software engineering internship op…" [level=1] [ref=e1164]
+            - generic [ref=e192]: READY
+          - generic [ref=e193]:
+            - button "View activity" [ref=e194] [cursor=pointer]
+            - button "Saved v1" [ref=e1332] [cursor=pointer]
+            - button "Run once" [active] [ref=e1333] [cursor=pointer]
+        - generic [ref=e197]:
+          - complementary "Workflow steps" [ref=e198]:
+            - generic [ref=e199]:
+              - generic [ref=e200]: STEPS
+              - generic [ref=e201]: READY
+            - generic [ref=e202]:
+              - group [ref=e203]:
+                - generic "RUN ACCESS Read-only · local sample data +" [ref=e204] [cursor=pointer]:
+                  - generic [ref=e205]: RUN ACCESS
+                  - generic [ref=e206]: Read-only · local sample data
+                  - text: +
+              - group [ref=e1177]:
+                - generic "Build plan 5 steps +" [ref=e1181] [cursor=pointer]:
+                  - text: Build plan
+                  - generic [ref=e1179]: 5 steps
+                  - text: +
+              - region "Step index" [ref=e207]:
+                - list [ref=e1182]:
+                  - listitem [ref=e1183]:
+                    - button "01 Search local opportunity fixtures READY" [ref=e1184] [cursor=pointer]:
+                      - generic [ref=e1185]: "01"
+                      - generic [ref=e1186]: Search local opportunity fixtures
+                      - generic [ref=e1187]: READY
+                  - listitem [ref=e1188]:
+                    - button "02 Normalize fixture rows and fields READY" [ref=e1189] [cursor=pointer]:
+                      - generic [ref=e1190]: "02"
+                      - generic [ref=e1191]: Normalize fixture rows and fields
+                      - generic [ref=e1192]: READY
+                  - listitem [ref=e1193]:
+                    - button "03 Filter for eligible matches READY" [ref=e1194] [cursor=pointer]:
+                      - generic [ref=e1195]: "03"
+                      - generic [ref=e1196]: Filter for eligible matches
+                      - generic [ref=e1197]: READY
+                  - listitem [ref=e1198]:
+                    - button "04 Rank eligible opportunities READY" [ref=e1199] [cursor=pointer]:
+                      - generic [ref=e1200]: "04"
+                      - generic [ref=e1201]: Rank eligible opportunities
+                      - generic [ref=e1202]: READY
+                  - listitem [ref=e1203]:
+                    - button "05 Prepare opportunity brief READY" [ref=e1204] [cursor=pointer]:
+                      - generic [ref=e1205]: "05"
+                      - generic [ref=e1206]: Prepare opportunity brief
+                      - generic [ref=e1207]: READY
+          - region "Workflow system map" [ref=e209]:
+            - generic [ref=e211]:
+              - paragraph [ref=e212]: WORKFLOW
+              - paragraph [ref=e213]: 5 steps · 4 connections
+            - region "Workflow canvas" [ref=e214]:
+              - application [ref=e1208]:
+                - generic [ref=e1210]:
+                  - generic:
+                    - generic:
+                      - img:
+                        - group "Edge from node_a57d2778-019b-4210-8c64-a99546f1abde to node_39aebc0e-3cdd-41be-8a5a-fa0a78712972" [ref=e1334] [cursor=pointer]:
+                          - generic [ref=e1335]: opportunity records
+                      - img:
+                        - group "Edge from node_39aebc0e-3cdd-41be-8a5a-fa0a78712972 to node_1154dd42-b55e-4622-8e48-076a54904a0d" [ref=e1337] [cursor=pointer]:
+                          - generic [ref=e1340]: opportunity records
+                      - img:
+                        - group "Edge from node_1154dd42-b55e-4622-8e48-076a54904a0d to node_5d86f6bd-cab1-4b17-9e48-444f06f8d540" [ref=e1342] [cursor=pointer]:
+                          - generic [ref=e1345]: opportunity records
+                      - img:
+                        - group "Edge from node_5d86f6bd-cab1-4b17-9e48-444f06f8d540 to node_873425f2-1b1f-4a82-84ed-4b37eb79d509" [ref=e1347] [cursor=pointer]:
+                          - generic [ref=e1350]: ranked matches
+                    - generic:
+                      - group "Search local opportunity fixtures, ready" [ref=e1229]:
+                        - article "Search local opportunity fixtures, ready" [ref=e1230]:
+                          - generic [ref=e1231]:
+                            - generic [ref=e1232]:
+                              - generic [ref=e1233]: source search
+                              - generic [ref=e1234]: ready
+                            - heading "Search local opportunity fixtures" [level=3] [ref=e1235]
+                            - paragraph [ref=e1236]: Load bundled internship, hackathon, and fellowship sample rows; no live or external search.
+                            - generic [ref=e1237]:
+                              - generic [ref=e1238]: IN 0
+                              - generic [ref=e1239]: OUT 1
+                          - generic [ref=e1240]:
+                            - generic [ref=e1241]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e1242]'
+                      - group "Normalize fixture rows and fields, ready" [ref=e1243]:
+                        - article "Normalize fixture rows and fields, ready" [ref=e1244]:
+                          - generic [ref=e1245]:
+                            - 'generic "Input: Opportunities" [ref=e1246]'
+                            - generic [ref=e1247]: Opportunities
+                          - generic [ref=e1248]:
+                            - generic [ref=e1249]:
+                              - generic [ref=e1250]: normalize
+                              - generic [ref=e1251]: ready
+                            - heading "Normalize fixture rows and fields" [level=3] [ref=e1252]
+                            - paragraph [ref=e1253]: Standardize location, skill tags, focus domains, opportunity type, and deadline days across sample rows.
+                            - generic [ref=e1254]:
+                              - generic [ref=e1255]: IN 1
+                              - generic [ref=e1256]: OUT 1
+                          - generic [ref=e1257]:
+                            - generic [ref=e1258]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e1259]'
+                      - group "Filter for eligible matches, ready" [ref=e1260]:
+                        - article "Filter for eligible matches, ready" [ref=e1261]:
+                          - generic [ref=e1262]:
+                            - 'generic "Input: Opportunities" [ref=e1263]'
+                            - generic [ref=e1264]: Opportunities
+                          - generic [ref=e1265]:
+                            - generic [ref=e1266]:
+                              - generic [ref=e1267]: eligibility filter
+                              - generic [ref=e1268]: ready
+                            - heading "Filter for eligible matches" [level=3] [ref=e1269]
+                            - paragraph [ref=e1270]: Keep Bengaluru internships tagged Python and React with at least 14 days to deadline; leave unspecified filters open.
+                            - generic [ref=e1271]:
+                              - generic [ref=e1272]: IN 1
+                              - generic [ref=e1273]: OUT 1
+                          - generic [ref=e1274]:
+                            - generic [ref=e1275]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e1276]'
+                      - group "Rank eligible opportunities, ready" [ref=e1277]:
+                        - article "Rank eligible opportunities, ready" [ref=e1278]:
+                          - generic [ref=e1279]:
+                            - 'generic "Input: Opportunities" [ref=e1280]'
+                            - generic [ref=e1281]: Opportunities
+                          - generic [ref=e1282]:
+                            - generic [ref=e1283]:
+                              - generic [ref=e1284]: rank
+                              - generic [ref=e1285]: ready
+                            - heading "Rank eligible opportunities" [level=3] [ref=e1286]
+                            - paragraph [ref=e1287]: Order matches by software engineering skill and focus relevance, then by remaining deadline days.
+                            - generic [ref=e1288]:
+                              - generic [ref=e1289]: IN 1
+                              - generic [ref=e1290]: OUT 1
+                          - generic [ref=e1291]:
+                            - generic [ref=e1292]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e1293]'
+                      - group "Prepare opportunity brief, ready" [ref=e1294]:
+                        - article "Prepare opportunity brief, ready" [ref=e1295]:
+                          - generic [ref=e1296]:
+                            - 'generic "Input: Opportunities" [ref=e1297]'
+                            - generic [ref=e1298]: Opportunities
+                          - generic [ref=e1299]:
+                            - generic [ref=e1300]:
+                              - generic [ref=e1301]: prepare brief
+                              - generic [ref=e1302]: ready
+                            - heading "Prepare opportunity brief" [level=3] [ref=e1303]
+                            - paragraph [ref=e1304]: Summarize ranked matches from local sample data only; note no live search or city-level coverage claimed.
+                            - generic [ref=e1305]:
+                              - generic [ref=e1306]: IN 1
+                              - generic [ref=e1307]: OUT 1
+                          - generic [ref=e1308]:
+                            - generic [ref=e1309]: Review brief
+                            - 'generic "Output: Review brief" [ref=e1310]'
+                - generic "Control Panel" [ref=e1311]:
+                  - button "Zoom In" [ref=e1312] [cursor=pointer]
+                  - button "Zoom Out" [ref=e1315] [cursor=pointer]
+                  - button "Fit View" [ref=e1318] [cursor=pointer]
+                - link "React Flow attribution" [ref=e1322] [cursor=pointer]:
+                  - /url: https://reactflow.dev/attribution
+                  - text: React Flow
+          - complementary "Selected component inspector" [ref=e223]:
+            - generic [ref=e224]: INSPECTOR
+            - generic [ref=e445]:
+              - paragraph [ref=e446]: COMPONENT / NONE SELECTED
+              - heading "Inspect a step" [level=2] [ref=e447]
+              - paragraph [ref=e448]: Choose a node on the canvas or a step in the index. Its inputs, outputs, access, and configuration will appear here.
+        - form "Operator" [ref=e231]:
+          - generic [ref=e232]:
+            - generic [ref=e233]: OPERATOR
+            - status [ref=e234]: Ready to review or run.
+          - generic [ref=e235]:
+            - textbox "Describe a new system or update this one…" [ref=e236]: Find software engineering internship opportunities in Bengaluru for Python and React, at least two weeks before deadline. Use local sample data. Can you help build this system?
+            - button "Rebuild" [ref=e1324] [cursor=pointer]

@@ -1,0 +1,257 @@
+- generic [ref=f3e3]:
+  - banner [ref=f3e4]:
+    - link "Magtar home" [ref=f3e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=f3e6]: M
+      - generic [ref=f3e7]: MAGTAR
+      - generic [ref=f3e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=f3e9]:
+      - button "01 Chat" [ref=f3e10] [cursor=pointer]:
+        - generic [ref=f3e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=f3e12] [cursor=pointer]:
+        - generic [ref=f3e13]: "02"
+        - text: Build
+    - generic [ref=f3e14]:
+      - generic [ref=f3e15]: SYSTEM
+      - generic [ref=f3e16]: Opportunity Discovery
+      - generic [ref=f3e17]: READY
+  - generic [ref=f3e19]:
+    - complementary "Workspace navigation" [ref=f3e20]:
+      - generic [ref=f3e21]:
+        - generic [ref=f3e22]:
+          - generic [ref=f3e23]: WORKSPACE
+          - generic [ref=f3e24]: M-01
+        - button "Activity" [active] [ref=f3e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f3e26]: ◷
+          - text: Activity
+      - generic [ref=f3e27]:
+        - generic [ref=f3e28]:
+          - generic [ref=f3e29]: SYSTEMS
+          - generic [ref=f3e30]: "01"
+        - list [ref=f3e44]:
+          - listitem [ref=f3e45]:
+            - button "Opportunity Discovery V1 · ready" [ref=f3e46] [cursor=pointer]:
+              - generic [ref=f3e47]: Opportunity Discovery
+              - generic [ref=f3e48]: V1 · ready
+      - generic [ref=f3e32]: LOCAL WORKSPACE
+    - main "activity workspace" [ref=f3e265]:
+      - region "Activity" [ref=f3e267]:
+        - generic [ref=f3e268]:
+          - generic [ref=f3e269]:
+            - paragraph [ref=f3e270]: LOCAL RUN LEDGER
+            - heading "Activity" [level=1] [ref=f3e271]
+            - paragraph [ref=f3e272]: Run progress, outputs, sources, and safe error details.
+          - generic [ref=f3e273]: 1 RUN
+        - generic [ref=f3e274]:
+          - navigation "Workflow runs" [ref=f3e275]:
+            - paragraph [ref=f3e276]: RUN HISTORY
+            - list [ref=f3e277]:
+              - listitem [ref=f3e278]:
+                - button "completed 12/7/2026, 6:01:38 AM SYSTEM V1" [ref=f3e279] [cursor=pointer]:
+                  - generic [ref=f3e280]: completed
+                  - generic [ref=f3e281]: 12/7/2026, 6:01:38 AM
+                  - generic [ref=f3e282]: SYSTEM V1
+          - generic [ref=f3e283]:
+            - generic [ref=f3e284]:
+              - generic [ref=f3e285]:
+                - heading "Opportunity Discovery" [level=2] [ref=f3e286]
+                - generic [ref=f3e287]: completed
+              - generic [ref=f3e288]:
+                - generic [ref=f3e289]:
+                  - generic [ref=f3e290]: SYSTEM VERSION
+                  - generic [ref=f3e291]: V1
+                - generic [ref=f3e292]:
+                  - generic [ref=f3e293]: STARTED
+                  - generic [ref=f3e294]: 12/7/2026, 6:01:38 AM
+                - generic [ref=f3e295]:
+                  - generic [ref=f3e296]: EVENTS
+                  - generic [ref=f3e297]: "12"
+                - generic [ref=f3e298]:
+                  - generic [ref=f3e299]: OUTPUTS
+                  - generic [ref=f3e300]: "5"
+            - region "Run events" [ref=f3e301]:
+              - generic [ref=f3e302]:
+                - heading "Run events" [level=2] [ref=f3e303]
+                - generic [ref=f3e304]: ORDERED / PERSISTED
+              - list [ref=f3e305]:
+                - listitem [ref=f3e306]:
+                  - generic [ref=f3e308]:
+                    - generic [ref=f3e309]:
+                      - generic [ref=f3e310]: run started
+                      - time [ref=f3e311]: 6:01:38 AM
+                    - paragraph [ref=f3e312]: Started from saved system version 1.
+                    - group [ref=f3e313]:
+                      - generic "Event details · event_8451c380-4091-422d-8959-6cf40c1b0221" [ref=f3e314] [cursor=pointer]
+                - listitem [ref=f3e315]:
+                  - generic [ref=f3e317]:
+                    - generic [ref=f3e318]:
+                      - generic [ref=f3e319]: node started
+                      - time [ref=f3e320]: 6:01:38 AM
+                    - paragraph [ref=f3e321]: Collect opportunities started (attempt 1).
+                    - group [ref=f3e322]:
+                      - generic "Event details · event_25b11189-f76f-4f16-b762-96b441276753" [ref=f3e323] [cursor=pointer]
+                - listitem [ref=f3e324]:
+                  - generic [ref=f3e326]:
+                    - generic [ref=f3e327]:
+                      - generic [ref=f3e328]: node completed
+                      - time [ref=f3e329]: 6:01:38 AM
+                    - paragraph [ref=f3e330]: 4 local fixture opportunity records ready.
+                    - group [ref=f3e331]:
+                      - generic "Event details · event_d0139f32-3d50-401f-b1d5-77264562baa5" [ref=f3e332] [cursor=pointer]
+                - listitem [ref=f3e333]:
+                  - generic [ref=f3e335]:
+                    - generic [ref=f3e336]:
+                      - generic [ref=f3e337]: node started
+                      - time [ref=f3e338]: 6:01:39 AM
+                    - paragraph [ref=f3e339]: Normalize listings started (attempt 1).
+                    - group [ref=f3e340]:
+                      - generic "Event details · event_a19e4796-71a3-4c02-9ab6-c5dbdd96fc0c" [ref=f3e341] [cursor=pointer]
+                - listitem [ref=f3e342]:
+                  - generic [ref=f3e344]:
+                    - generic [ref=f3e345]:
+                      - generic [ref=f3e346]: node completed
+                      - time [ref=f3e347]: 6:01:39 AM
+                    - paragraph [ref=f3e348]: 4 local fixture opportunity records ready.
+                    - group [ref=f3e349]:
+                      - generic "Event details · event_34d6d060-fb42-4e23-8d7a-a59262793758" [ref=f3e350] [cursor=pointer]
+                - listitem [ref=f3e351]:
+                  - generic [ref=f3e353]:
+                    - generic [ref=f3e354]:
+                      - generic [ref=f3e355]: node started
+                      - time [ref=f3e356]: 6:01:39 AM
+                    - paragraph [ref=f3e357]: Check fit and timing started (attempt 1).
+                    - group [ref=f3e358]:
+                      - generic "Event details · event_4a6f09a9-af9d-4269-877f-77d8c91b3cb5" [ref=f3e359] [cursor=pointer]
+                - listitem [ref=f3e360]:
+                  - generic [ref=f3e362]:
+                    - generic [ref=f3e363]:
+                      - generic [ref=f3e364]: node completed
+                      - time [ref=f3e365]: 6:01:40 AM
+                    - paragraph [ref=f3e366]: 3 local fixture opportunity records ready.
+                    - group [ref=f3e367]:
+                      - generic "Event details · event_45796666-8f26-4983-85a6-5db5874d0741" [ref=f3e368] [cursor=pointer]
+                - listitem [ref=f3e369]:
+                  - generic [ref=f3e371]:
+                    - generic [ref=f3e372]:
+                      - generic [ref=f3e373]: node started
+                      - time [ref=f3e374]: 6:01:40 AM
+                    - paragraph [ref=f3e375]: Rank matches started (attempt 1).
+                    - group [ref=f3e376]:
+                      - generic "Event details · event_0d67cd5d-20c0-45e3-a48f-904ccc5b29f6" [ref=f3e377] [cursor=pointer]
+                - listitem [ref=f3e378]:
+                  - generic [ref=f3e380]:
+                    - generic [ref=f3e381]:
+                      - generic [ref=f3e382]: node completed
+                      - time [ref=f3e383]: 6:01:40 AM
+                    - paragraph [ref=f3e384]: 3 local fixture opportunity records ready.
+                    - group [ref=f3e385]:
+                      - generic "Event details · event_251e5ca1-43bd-4da3-ab5e-efed42367b24" [ref=f3e386] [cursor=pointer]
+                - listitem [ref=f3e387]:
+                  - generic [ref=f3e389]:
+                    - generic [ref=f3e390]:
+                      - generic [ref=f3e391]: node started
+                      - time [ref=f3e392]: 6:01:41 AM
+                    - paragraph [ref=f3e393]: Prepare a review brief started (attempt 1).
+                    - group [ref=f3e394]:
+                      - generic "Event details · event_b5ca1dfc-7b29-4096-b44a-0df093e80572" [ref=f3e395] [cursor=pointer]
+                - listitem [ref=f3e396]:
+                  - generic [ref=f3e398]:
+                    - generic [ref=f3e399]:
+                      - generic [ref=f3e400]: node completed
+                      - time [ref=f3e401]: 6:01:41 AM
+                    - paragraph [ref=f3e402]: Prepared a review brief with 3 local fixture matches.
+                    - group [ref=f3e403]:
+                      - generic "Event details · event_f48536fa-485f-4d8e-a7e5-c22ab1cc59e4" [ref=f3e404] [cursor=pointer]
+                - listitem [ref=f3e405]:
+                  - generic [ref=f3e407]:
+                    - generic [ref=f3e408]:
+                      - generic [ref=f3e409]: run completed
+                      - time [ref=f3e410]: 6:01:41 AM
+                    - paragraph [ref=f3e411]: 3 opportunity matches found in the local fixtures.
+                    - group [ref=f3e412]:
+                      - generic "Event details · event_8521d261-d79f-45a7-8f35-07bcd3b8957e" [ref=f3e413] [cursor=pointer]
+            - region "Results" [ref=f3e414]:
+              - generic [ref=f3e415]:
+                - heading "Results" [level=2] [ref=f3e416]
+                - generic [ref=f3e417]: 5 ARTIFACTS
+              - generic [ref=f3e418]:
+                - article [ref=f3e419]:
+                  - generic [ref=f3e420]:
+                    - generic [ref=f3e421]:
+                      - paragraph [ref=f3e422]: opportunity-list
+                      - heading "Collect opportunities output" [level=3] [ref=f3e423]
+                    - time [ref=f3e424]: 6:01:38 AM
+                  - paragraph [ref=f3e425]: 4 opportunity records processed from local fixtures.
+                  - group [ref=f3e426]:
+                    - generic "View output" [ref=f3e427] [cursor=pointer]
+                  - generic [ref=f3e428]:
+                    - paragraph [ref=f3e429]: SOURCES
+                    - list [ref=f3e430]:
+                      - listitem [ref=f3e431]:
+                        - generic [ref=f3e432]: Magtar sample opportunity dataset
+                        - generic [ref=f3e433]: local fixture
+                - article [ref=f3e434]:
+                  - generic [ref=f3e435]:
+                    - generic [ref=f3e436]:
+                      - paragraph [ref=f3e437]: opportunity-list
+                      - heading "Normalize listings output" [level=3] [ref=f3e438]
+                    - time [ref=f3e439]: 6:01:39 AM
+                  - paragraph [ref=f3e440]: 4 opportunity records processed from local fixtures.
+                  - group [ref=f3e441]:
+                    - generic "View output" [ref=f3e442] [cursor=pointer]
+                  - generic [ref=f3e443]:
+                    - paragraph [ref=f3e444]: SOURCES
+                    - list [ref=f3e445]:
+                      - listitem [ref=f3e446]:
+                        - generic [ref=f3e447]: Magtar sample opportunity dataset
+                        - generic [ref=f3e448]: local fixture
+                - article [ref=f3e449]:
+                  - generic [ref=f3e450]:
+                    - generic [ref=f3e451]:
+                      - paragraph [ref=f3e452]: opportunity-list
+                      - heading "Check fit and timing output" [level=3] [ref=f3e453]
+                    - time [ref=f3e454]: 6:01:40 AM
+                  - paragraph [ref=f3e455]: 3 opportunity records processed from local fixtures.
+                  - group [ref=f3e456]:
+                    - generic "View output" [ref=f3e457] [cursor=pointer]
+                  - generic [ref=f3e458]:
+                    - paragraph [ref=f3e459]: SOURCES
+                    - list [ref=f3e460]:
+                      - listitem [ref=f3e461]:
+                        - generic [ref=f3e462]: Magtar sample opportunity dataset
+                        - generic [ref=f3e463]: local fixture
+                - article [ref=f3e464]:
+                  - generic [ref=f3e465]:
+                    - generic [ref=f3e466]:
+                      - paragraph [ref=f3e467]: opportunity-list
+                      - heading "Rank matches output" [level=3] [ref=f3e468]
+                    - time [ref=f3e469]: 6:01:40 AM
+                  - paragraph [ref=f3e470]: 3 opportunity records processed from local fixtures.
+                  - group [ref=f3e471]:
+                    - generic "View output" [ref=f3e472] [cursor=pointer]
+                  - generic [ref=f3e473]:
+                    - paragraph [ref=f3e474]: SOURCES
+                    - list [ref=f3e475]:
+                      - listitem [ref=f3e476]:
+                        - generic [ref=f3e477]: Magtar sample opportunity dataset
+                        - generic [ref=f3e478]: local fixture
+                - article [ref=f3e479]:
+                  - generic [ref=f3e480]:
+                    - generic [ref=f3e481]:
+                      - paragraph [ref=f3e482]: research-brief
+                      - heading "Opportunity review brief" [level=3] [ref=f3e483]
+                    - time [ref=f3e484]: 6:01:41 AM
+                  - paragraph [ref=f3e485]: 3 opportunity matches found in the local fixtures.
+                  - group [ref=f3e486]:
+                    - generic "View output" [ref=f3e487] [cursor=pointer]
+                  - generic [ref=f3e488]:
+                    - paragraph [ref=f3e489]: SOURCES
+                    - list [ref=f3e490]:
+                      - listitem [ref=f3e491]:
+                        - generic [ref=f3e492]: Magtar sample opportunity dataset
+                        - generic [ref=f3e493]: local fixture
+  - contentinfo "Application status" [ref=f3e39]:
+    - generic [ref=f3e40]: MOCK PROVIDERS
+    - generic [ref=f3e42]: DATA STAYS ON THIS DEVICE
+    - generic [ref=f3e43]: BUILD 0.1 / ACTIVITY

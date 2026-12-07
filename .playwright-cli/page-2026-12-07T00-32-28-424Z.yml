@@ -1,0 +1,41 @@
+- generic [ref=f3e3]:
+  - banner [ref=f3e4]:
+    - link "Magtar home" [ref=f3e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=f3e6]: M
+      - generic [ref=f3e7]: MAGTAR
+      - generic [ref=f3e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=f3e9]:
+      - button "01 Chat" [ref=f3e10] [cursor=pointer]:
+        - generic [ref=f3e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=f3e12] [cursor=pointer]:
+        - generic [ref=f3e13]: "02"
+        - text: Build
+    - generic [ref=f3e14]:
+      - generic [ref=f3e15]: SYSTEM
+      - generic [ref=f3e16]: No system selected
+      - generic [ref=f3e17]: STANDBY
+  - generic [ref=f3e19]:
+    - complementary "Workspace navigation" [ref=f3e20]:
+      - generic [ref=f3e21]:
+        - generic [ref=f3e22]:
+          - generic [ref=f3e23]: WORKSPACE
+          - generic [ref=f3e24]: M-01
+        - button "Activity" [ref=f3e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f3e26]: ◷
+          - text: Activity
+      - generic [ref=f3e27]:
+        - generic [ref=f3e28]:
+          - generic [ref=f3e29]: SYSTEMS
+          - generic [ref=f3e30]: "00"
+        - paragraph [ref=f3e31]: Saved systemsappear here.
+      - generic [ref=f3e32]: LOCAL WORKSPACE
+    - main "chat workspace" [ref=f3e35]:
+      - status [ref=f3e36]:
+        - paragraph [ref=f3e37]: LOCAL WORKSPACE / CONNECTING
+        - heading "Opening Magtar." [level=1] [ref=f3e38]
+  - contentinfo "Application status" [ref=f3e39]:
+    - generic [ref=f3e40]: MOCK PROVIDERS
+    - generic [ref=f3e42]: DATA STAYS ON THIS DEVICE
+    - generic [ref=f3e43]: BUILD 0.1 / CHAT

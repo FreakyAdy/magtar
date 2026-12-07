@@ -1,0 +1,40 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #050607;
+  --surface: #0b0e0f;
+  --surface-raised: #121718;
+  --surface-hover: #18201f;
+  --line: #26312f;
+  --line-strong: #3e514d;
+
+  --text: #e8f0ed;
+  --muted: #71807b;
+  --signal-build: #ff6a1a;
+  --signal-build-dim: #9a3d16;
+  --signal-structure: #b8ffe9;
+  --signal-active: #63e6e2;
+  --signal-blocked: #ff3b30;
+  --signal-ready: #7dff8a;
+  --signal-review: #ffc266;
+
+  --font-ui: "Segoe UI", Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--signal-active);
+  --glow-active: 0 0 12px rgb(99 230 226 / 16%);
+  --glow-build: 0 0 12px rgb(255 106 26 / 18%);
+
+  --panel-width-operator: 240px;
+  --panel-width-inspector: 300px;
+  --canvas-min-width: 520px;
+}

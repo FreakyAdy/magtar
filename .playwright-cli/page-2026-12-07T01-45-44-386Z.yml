@@ -1,0 +1,229 @@
+- generic [ref=f7e3]:
+  - banner [ref=f7e4]:
+    - link "Magtar home" [ref=f7e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=f7e6]: M
+      - generic [ref=f7e7]: MAGTAR
+      - generic [ref=f7e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=f7e9]:
+      - button "01 Chat" [ref=f7e10] [cursor=pointer]:
+        - generic [ref=f7e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=f7e12] [cursor=pointer]:
+        - generic [ref=f7e13]: "02"
+        - text: Build
+    - generic [ref=f7e14]:
+      - generic [ref=f7e15]: SYSTEM
+      - generic [ref=f7e16]: Opportunity Discovery
+      - generic [ref=f7e17]: READY
+  - generic [ref=f7e19]:
+    - complementary "Workspace navigation" [ref=f7e20]:
+      - generic [ref=f7e21]:
+        - generic [ref=f7e22]:
+          - generic [ref=f7e23]: WORKSPACE
+          - generic [ref=f7e24]: M-01
+        - button "Activity" [ref=f7e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f7e26]: ◷
+          - text: Activity
+      - generic [ref=f7e27]:
+        - generic [ref=f7e28]:
+          - generic [ref=f7e29]: SYSTEMS
+          - generic [ref=f7e30]: "03"
+        - list [ref=f7e31]:
+          - listitem [ref=f7e317]:
+            - button "Opportunity Discovery V1 · ready" [ref=f7e318] [cursor=pointer]:
+              - generic [ref=f7e319]: Opportunity Discovery
+              - generic [ref=f7e320]: V1 · ready
+          - listitem [ref=f7e32]:
+            - button "Find local model support for OpenCode ACP V1 · ready" [ref=f7e33] [cursor=pointer]:
+              - generic [ref=f7e34]: Find local model support for OpenCode ACP
+              - generic [ref=f7e35]: V1 · ready
+          - listitem [ref=f7e36]:
+            - button "Opportunity Discovery V1 · ready" [ref=f7e37] [cursor=pointer]:
+              - generic [ref=f7e38]: Opportunity Discovery
+              - generic [ref=f7e39]: V1 · ready
+      - generic [ref=f7e40]: LOCAL WORKSPACE
+    - main "build workspace" [ref=f7e91]:
+      - region "Opportunity Discovery" [ref=f7e93]:
+        - generic [ref=f7e94]:
+          - generic [ref=f7e95]:
+            - paragraph [ref=f7e96]: MAGTAR / BUILD
+            - heading "Opportunity Discovery" [level=1] [ref=f7e97]
+            - generic [ref=f7e98]: READY
+          - generic [ref=f7e99]:
+            - button "View activity" [ref=f7e100] [cursor=pointer]
+            - button "Saved v1" [ref=f7e321] [cursor=pointer]
+            - button "Running…" [disabled] [ref=f7e322]
+        - generic [ref=f7e103]:
+          - complementary "Workflow steps" [ref=f7e104]:
+            - generic [ref=f7e105]:
+              - generic [ref=f7e106]: STEPS
+              - generic [ref=f7e107]: READY
+            - generic [ref=f7e108]:
+              - group [ref=f7e146]:
+                - generic "Build outline 5 steps +" [ref=f7e147] [cursor=pointer]:
+                  - text: Build outline
+                  - generic [ref=f7e148]: 5 steps
+                  - text: +
+              - region "Step index" [ref=f7e109]:
+                - list [ref=f7e149]:
+                  - listitem [ref=f7e150]:
+                    - button "01 Search local Bengaluru opportunities COMPLETE" [ref=f7e323] [cursor=pointer]:
+                      - generic [ref=f7e152]: "01"
+                      - generic [ref=f7e153]: Search local Bengaluru opportunities
+                      - generic [ref=f7e154]: COMPLETE
+                  - listitem [ref=f7e155]:
+                    - button "02 Normalize opportunity records READY" [ref=f7e156] [cursor=pointer]:
+                      - generic [ref=f7e157]: "02"
+                      - generic [ref=f7e158]: Normalize opportunity records
+                      - generic [ref=f7e159]: READY
+                  - listitem [ref=f7e160]:
+                    - button "03 Filter by fit and deadline READY" [ref=f7e161] [cursor=pointer]:
+                      - generic [ref=f7e162]: "03"
+                      - generic [ref=f7e163]: Filter by fit and deadline
+                      - generic [ref=f7e164]: READY
+                  - listitem [ref=f7e165]:
+                    - button "04 Rank best matches READY" [ref=f7e166] [cursor=pointer]:
+                      - generic [ref=f7e167]: "04"
+                      - generic [ref=f7e168]: Rank best matches
+                      - generic [ref=f7e169]: READY
+                  - listitem [ref=f7e170]:
+                    - button "05 Prepare opportunity brief READY" [ref=f7e171] [cursor=pointer]:
+                      - generic [ref=f7e172]: "05"
+                      - generic [ref=f7e173]: Prepare opportunity brief
+                      - generic [ref=f7e174]: READY
+              - group [ref=f7e294]:
+                - generic "Review checks local mock +" [ref=f7e295] [cursor=pointer]:
+                  - text: Review checks
+                  - generic [ref=f7e296]: local mock
+                  - text: +
+          - region "Workflow system map" [ref=f7e111]:
+            - generic [ref=f7e113]:
+              - paragraph [ref=f7e114]: WORKFLOW
+              - paragraph [ref=f7e115]: 5 steps · 4 connections
+            - region "Workflow canvas" [ref=f7e116]:
+              - application [ref=f7e175]:
+                - generic [ref=f7e177]:
+                  - generic:
+                    - generic:
+                      - img:
+                        - group "Edge from node_3ca90874-1c26-4882-916c-9db4a972f6d1 to node_11adffca-814d-4f63-afa0-6de95475cf9b" [ref=f7e324] [cursor=pointer]:
+                          - generic [ref=f7e327]: opportunity records
+                      - img:
+                        - group "Edge from node_11adffca-814d-4f63-afa0-6de95475cf9b to node_95e50342-8fe5-4800-b44e-3090b4078ff2" [ref=f7e329] [cursor=pointer]:
+                          - generic [ref=f7e332]: opportunity records
+                      - img:
+                        - group "Edge from node_95e50342-8fe5-4800-b44e-3090b4078ff2 to node_e0ceaeb8-e4e5-43f3-bf41-a9d7207a68f2" [ref=f7e334] [cursor=pointer]:
+                          - generic [ref=f7e337]: opportunity records
+                      - img:
+                        - group "Edge from node_e0ceaeb8-e4e5-43f3-bf41-a9d7207a68f2 to node_9ac05086-c952-489e-bde9-62e930caff8d" [ref=f7e339] [cursor=pointer]:
+                          - generic [ref=f7e342]: ranked matches
+                    - generic:
+                      - group "Search local Bengaluru opportunities, complete" [ref=f7e344] [cursor=pointer]:
+                        - article "Search local Bengaluru opportunities, complete" [ref=f7e345]:
+                          - generic [ref=f7e200]:
+                            - generic [ref=f7e201]:
+                              - generic [ref=f7e202]: source search
+                              - generic [ref=f7e203]: complete
+                            - heading "Search local Bengaluru opportunities" [level=3] [ref=f7e204]
+                            - paragraph [ref=f7e205]: Find internship and hackathon fixtures in Bengaluru for summer software engineering roles.
+                            - generic [ref=f7e206]:
+                              - generic [ref=f7e207]: IN 0
+                              - generic [ref=f7e208]: OUT 1
+                          - generic [ref=f7e209]:
+                            - generic [ref=f7e210]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f7e211]'
+                      - group "Normalize opportunity records, ready" [ref=f7e212] [cursor=pointer]:
+                        - article "Normalize opportunity records, ready" [ref=f7e213]:
+                          - generic [ref=f7e214]:
+                            - 'generic "Input: Opportunities" [ref=f7e215]'
+                            - generic [ref=f7e216]: Opportunities
+                          - generic [ref=f7e217]:
+                            - generic [ref=f7e218]:
+                              - generic [ref=f7e219]: normalize
+                              - generic [ref=f7e220]: ready
+                            - heading "Normalize opportunity records" [level=3] [ref=f7e221]
+                            - paragraph [ref=f7e222]: Standardize titles, locations, dates, deadlines, and required skills into a consistent format.
+                            - generic [ref=f7e223]:
+                              - generic [ref=f7e224]: IN 1
+                              - generic [ref=f7e225]: OUT 1
+                          - generic [ref=f7e226]:
+                            - generic [ref=f7e227]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f7e228]'
+                      - group "Filter by fit and deadline, ready" [ref=f7e229] [cursor=pointer]:
+                        - article "Filter by fit and deadline, ready" [ref=f7e230]:
+                          - generic [ref=f7e231]:
+                            - 'generic "Input: Opportunities" [ref=f7e232]'
+                            - generic [ref=f7e233]: Opportunities
+                          - generic [ref=f7e234]:
+                            - generic [ref=f7e235]:
+                              - generic [ref=f7e236]: eligibility filter
+                              - generic [ref=f7e237]: ready
+                            - heading "Filter by fit and deadline" [level=3] [ref=f7e238]
+                            - paragraph [ref=f7e239]: Keep student-friendly Python/React roles in Bengaluru with deadlines at least two weeks away.
+                            - generic [ref=f7e240]:
+                              - generic [ref=f7e241]: IN 1
+                              - generic [ref=f7e242]: OUT 1
+                          - generic [ref=f7e243]:
+                            - generic [ref=f7e244]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f7e245]'
+                      - group "Rank best matches, ready" [ref=f7e246] [cursor=pointer]:
+                        - article "Rank best matches, ready" [ref=f7e247]:
+                          - generic [ref=f7e248]:
+                            - 'generic "Input: Opportunities" [ref=f7e249]'
+                            - generic [ref=f7e250]: Opportunities
+                          - generic [ref=f7e251]:
+                            - generic [ref=f7e252]:
+                              - generic [ref=f7e253]: rank
+                              - generic [ref=f7e254]: ready
+                            - heading "Rank best matches" [level=3] [ref=f7e255]
+                            - paragraph [ref=f7e256]: Prioritize opportunities by skill match, relevance, and soonest valid deadlines.
+                            - generic [ref=f7e257]:
+                              - generic [ref=f7e258]: IN 1
+                              - generic [ref=f7e259]: OUT 1
+                          - generic [ref=f7e260]:
+                            - generic [ref=f7e261]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f7e262]'
+                      - group "Prepare opportunity brief, ready" [ref=f7e263] [cursor=pointer]:
+                        - article "Prepare opportunity brief, ready" [ref=f7e264]:
+                          - generic [ref=f7e265]:
+                            - 'generic "Input: Opportunities" [ref=f7e266]'
+                            - generic [ref=f7e267]: Opportunities
+                          - generic [ref=f7e268]:
+                            - generic [ref=f7e269]:
+                              - generic [ref=f7e270]: prepare brief
+                              - generic [ref=f7e271]: ready
+                            - heading "Prepare opportunity brief" [level=3] [ref=f7e272]
+                            - paragraph [ref=f7e273]: Summarize top internships and hackathons with key details and next actions.
+                            - generic [ref=f7e274]:
+                              - generic [ref=f7e275]: IN 1
+                              - generic [ref=f7e276]: OUT 1
+                          - generic [ref=f7e277]:
+                            - generic [ref=f7e278]: Review brief
+                            - 'generic "Output: Review brief" [ref=f7e279]'
+                - generic "Control Panel" [ref=f7e280]:
+                  - button "Zoom In" [ref=f7e281] [cursor=pointer]
+                  - button "Zoom Out" [ref=f7e284] [cursor=pointer]
+                  - button "Fit View" [ref=f7e287] [cursor=pointer]
+                - link "React Flow attribution" [ref=f7e291] [cursor=pointer]:
+                  - /url: https://reactflow.dev/attribution
+                  - text: React Flow
+          - complementary "Selected component inspector" [ref=f7e128]:
+            - generic [ref=f7e129]: INSPECTOR
+            - generic [ref=f7e132]:
+              - paragraph [ref=f7e133]: COMPONENT / NONE SELECTED
+              - heading "Inspect a step" [level=2] [ref=f7e134]
+              - paragraph [ref=f7e135]: Choose a node on the canvas or a step in the index. Its inputs, outputs, access, and configuration will appear here.
+        - form "Operator" [ref=f7e136]:
+          - generic [ref=f7e137]:
+            - generic [ref=f7e138]: OPERATOR / OPENCODE ACP
+            - generic [ref=f7e139]:
+              - status [ref=f7e140]: Ready to review or run.
+              - button "Disconnect OpenCode/Big Pickle · OpenCode tool requests are blocked in Magtar's planning session." [ref=f7e141] [cursor=pointer]: Disconnect
+          - generic [ref=f7e142]:
+            - textbox "Describe a new system or update this one…" [disabled] [ref=f7e143]: Find software engineering internships and hackathons for a student in Bengaluru this summer. I know Python and React, and only want opportunities with deadlines at least two weeks away.
+            - button "Rebuild" [disabled] [ref=f7e293]
+  - contentinfo "Application status" [ref=f7e64]:
+    - generic [ref=f7e65]: OPENCODE ACP · BIG PICKLE
+    - generic [ref=f7e67]: PROMPTS ROUTED THROUGH OPENCODE
+    - generic [ref=f7e68]: BUILD 0.1 / BUILD

@@ -1,0 +1,140 @@
+- generic [ref=f3e3]:
+  - banner [ref=f3e4]:
+    - link "Magtar home" [ref=f3e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=f3e6]: M
+      - generic [ref=f3e7]: MAGTAR
+      - generic [ref=f3e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=f3e9]:
+      - button "01 Chat" [ref=f3e10] [cursor=pointer]:
+        - generic [ref=f3e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=f3e12] [cursor=pointer]:
+        - generic [ref=f3e13]: "02"
+        - text: Build
+    - generic [ref=f3e14]:
+      - generic [ref=f3e15]: SYSTEM
+      - generic [ref=f3e16]: Find local model support for OpenCode ACP
+      - generic [ref=f3e17]: DRAFT
+  - generic [ref=f3e19]:
+    - complementary "Workspace navigation" [ref=f3e20]:
+      - generic [ref=f3e21]:
+        - generic [ref=f3e22]:
+          - generic [ref=f3e23]: WORKSPACE
+          - generic [ref=f3e24]: M-01
+        - button "Activity" [ref=f3e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=f3e26]: ◷
+          - text: Activity
+      - generic [ref=f3e27]:
+        - generic [ref=f3e28]:
+          - generic [ref=f3e29]: SYSTEMS
+          - generic [ref=f3e30]: "01"
+        - list [ref=f3e44]:
+          - listitem [ref=f3e45]:
+            - button "Opportunity Discovery V1 · ready" [ref=f3e46] [cursor=pointer]:
+              - generic [ref=f3e47]: Opportunity Discovery
+              - generic [ref=f3e48]: V1 · ready
+      - generic [ref=f3e32]: LOCAL WORKSPACE
+    - main "build workspace" [ref=f3e302]:
+      - region "Find local model support for OpenCode ACP" [ref=f3e303]:
+        - generic [ref=f3e70]:
+          - generic [ref=f3e71]:
+            - paragraph [ref=f3e72]: MAGTAR / BUILD
+            - heading "Find local model support for OpenCode ACP" [level=1] [ref=f3e304]
+            - generic [ref=f3e74]: BUILDING
+          - generic [ref=f3e75]:
+            - button "View activity" [ref=f3e76] [cursor=pointer]
+            - button "Save system" [disabled] [ref=f3e305]
+            - button "Save & run once" [disabled] [ref=f3e306]
+        - generic [ref=f3e79]:
+          - complementary "Workflow steps" [ref=f3e80]:
+            - generic [ref=f3e81]:
+              - generic [ref=f3e82]: STEPS
+              - generic [ref=f3e83]: BUILDING
+            - generic [ref=f3e84]:
+              - group [ref=f3e321]:
+                - generic "Build outline 5 steps +" [ref=f3e322] [cursor=pointer]:
+                  - text: Build outline
+                  - generic [ref=f3e323]: 5 steps
+                  - text: +
+              - region "Step index" [ref=f3e85]:
+                - list [ref=f3e324]:
+                  - listitem [ref=f3e325]:
+                    - button "01 Collect opportunities BUILDING" [ref=f3e326] [cursor=pointer]:
+                      - generic [ref=f3e327]: "01"
+                      - generic [ref=f3e328]: Collect opportunities
+                      - generic [ref=f3e329]: BUILDING
+                  - listitem [ref=f3e330]:
+                    - button "02 Normalize listings PROPOSED" [ref=f3e331] [cursor=pointer]:
+                      - generic [ref=f3e332]: "02"
+                      - generic [ref=f3e333]: Normalize listings
+                      - generic [ref=f3e334]: PROPOSED
+          - region "Workflow system map" [ref=f3e112]:
+            - generic [ref=f3e114]:
+              - paragraph [ref=f3e115]: WORKFLOW
+              - paragraph [ref=f3e116]: 0 of 5 steps ready
+            - region "Workflow canvas" [ref=f3e117]:
+              - application [ref=f3e335]:
+                - generic [ref=f3e337]:
+                  - generic:
+                    - generic:
+                      - group "Collect opportunities, building" [ref=f3e338]:
+                        - article "Collect opportunities, building" [ref=f3e339]:
+                          - generic [ref=f3e340]:
+                            - generic [ref=f3e341]:
+                              - generic [ref=f3e342]: source search
+                              - generic [ref=f3e343]: building
+                            - heading "Collect opportunities" [level=3] [ref=f3e344]
+                            - paragraph [ref=f3e345]: Loads a small local fixture of internship and hackathon listings.
+                            - generic [ref=f3e346]:
+                              - generic [ref=f3e347]: IN 0
+                              - generic [ref=f3e348]: OUT 1
+                          - generic [ref=f3e349]:
+                            - generic [ref=f3e350]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f3e351]'
+                      - group "Normalize listings, proposed" [ref=f3e352]:
+                        - article "Normalize listings, proposed" [ref=f3e353]:
+                          - generic [ref=f3e354]:
+                            - 'generic "Input: Opportunities" [ref=f3e355]'
+                            - generic [ref=f3e356]: Opportunities
+                          - generic [ref=f3e357]:
+                            - generic [ref=f3e358]:
+                              - generic [ref=f3e359]: normalize
+                              - generic [ref=f3e360]: proposed
+                            - heading "Normalize listings" [level=3] [ref=f3e361]
+                            - paragraph [ref=f3e362]: Removes duplicate fixture entries and makes fields consistent.
+                            - generic [ref=f3e363]:
+                              - generic [ref=f3e364]: IN 1
+                              - generic [ref=f3e365]: OUT 1
+                          - generic [ref=f3e366]:
+                            - generic [ref=f3e367]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=f3e368]'
+                - generic "Control Panel" [ref=f3e369]:
+                  - button "Zoom In" [ref=f3e370] [cursor=pointer]
+                  - button "Zoom Out" [ref=f3e373] [cursor=pointer]
+                  - button "Fit View" [ref=f3e376] [cursor=pointer]
+                - link "React Flow attribution" [ref=f3e380] [cursor=pointer]:
+                  - /url: https://reactflow.dev/attribution
+                  - text: React Flow
+            - group [ref=f3e228]:
+              - generic "Review checks local mock +" [ref=f3e229] [cursor=pointer]:
+                - text: Review checks
+                - generic [ref=f3e230]: local mock
+                - text: +
+          - complementary "Selected component inspector" [ref=f3e231]:
+            - generic [ref=f3e232]: INSPECTOR
+            - generic [ref=f3e316]:
+              - paragraph [ref=f3e317]: COMPONENT / NONE SELECTED
+              - heading "Inspect a step" [level=2] [ref=f3e318]
+              - paragraph [ref=f3e319]: Choose a node on the canvas or a step in the index. Its inputs, outputs, access, and configuration will appear here.
+        - form "Operator" [ref=f3e239]:
+          - generic [ref=f3e240]:
+            - generic [ref=f3e241]: OPERATOR / LOCAL MOCK
+            - status [ref=f3e242]: 0 of 5 steps built.
+          - generic [ref=f3e243]:
+            - textbox "Describe a new system or update this one…" [disabled] [ref=f3e244]: Find local model support for OpenCode ACP
+            - button "Rebuild" [disabled] [ref=f3e382]
+  - contentinfo "Application status" [ref=f3e39]:
+    - generic [ref=f3e40]: MOCK PROVIDERS
+    - generic [ref=f3e42]: DATA STAYS ON THIS DEVICE
+    - generic [ref=f3e43]: BUILD 0.1 / BUILD

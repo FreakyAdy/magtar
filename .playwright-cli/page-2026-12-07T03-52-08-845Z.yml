@@ -1,0 +1,77 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Magtar home" [ref=e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=e6]: M
+      - generic [ref=e7]: MAGTAR
+    - navigation "Primary sections" [ref=e8]:
+      - button "Chat" [ref=e9] [cursor=pointer]
+      - button "Build" [ref=e10] [cursor=pointer]
+    - generic [ref=e11]:
+      - generic [ref=e1144]:
+        - generic [ref=e1145]: SYSTEM
+        - generic [ref=e1146]: Find software engineering internship op…
+        - generic [ref=e1147]: DRAFT
+      - button "Open Settings" [ref=e12] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e13]: ⚙
+        - text: Settings
+  - generic [ref=e14]:
+    - complementary "Workspace navigation" [ref=e15]:
+      - generic [ref=e1149]:
+        - generic [ref=e1150]: WORKSPACE
+        - button "Activity" [ref=e1152] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e1153]: ◷
+          - text: Activity
+      - generic [ref=e1154]:
+        - generic [ref=e1155]: SYSTEMS
+        - list [ref=e1157]:
+          - listitem [ref=e1158]:
+            - button "Find software engineering internships a… V1 · ready" [ref=e1159] [cursor=pointer]:
+              - generic [ref=e1160]: Find software engineering internships a…
+              - generic [ref=e1161]: V1 · ready
+    - main "build workspace" [ref=e1162]:
+      - region "Find software engineering internship op…" [ref=e1163]:
+        - generic [ref=e188]:
+          - generic [ref=e189]:
+            - paragraph [ref=e190]: MAGTAR / BUILD
+            - heading "Find software engineering internship op…" [level=1] [ref=e1164]
+            - generic [ref=e192]: DRAFT
+          - generic [ref=e193]:
+            - button "View activity" [ref=e194] [cursor=pointer]
+            - button "Save system" [disabled] [ref=e1165]
+            - button "Save & run once" [disabled] [ref=e1166]
+        - generic [ref=e197]:
+          - complementary "Workflow steps" [ref=e198]:
+            - generic [ref=e199]:
+              - generic [ref=e200]: STEPS
+              - generic [ref=e201]: DRAFT
+            - generic [ref=e202]:
+              - group [ref=e203]:
+                - generic "RUN ACCESS Read-only · local sample data +" [ref=e204] [cursor=pointer]:
+                  - generic [ref=e205]: RUN ACCESS
+                  - generic [ref=e206]: Read-only · local sample data
+                  - text: +
+              - region "Step index" [ref=e207]:
+                - paragraph [ref=e1167]: Steps will appear here as the system is constructed.
+          - region "Workflow system map" [ref=e209]:
+            - generic [ref=e211]:
+              - paragraph [ref=e212]: WORKFLOW
+              - paragraph [ref=e213]: No components constructed yet
+            - region "Workflow canvas" [ref=e214]:
+              - generic [ref=e1168]:
+                - paragraph [ref=e1173]: SYSTEM MAP / STANDBY
+                - heading "Your workflow will appear here." [level=2] [ref=e1174]
+                - paragraph [ref=e1175]: Describe the system you want to build in the composer below.
+          - complementary "Selected component inspector" [ref=e223]:
+            - generic [ref=e224]: INSPECTOR
+            - generic [ref=e445]:
+              - paragraph [ref=e446]: COMPONENT / NONE SELECTED
+              - heading "Inspect a step" [level=2] [ref=e447]
+              - paragraph [ref=e448]: Choose a node on the canvas or a step in the index. Its inputs, outputs, access, and configuration will appear here.
+        - form "Operator" [ref=e231]:
+          - generic [ref=e232]:
+            - generic [ref=e233]: OPERATOR
+            - status [ref=e234]: Describe the system you want to build.
+          - generic [ref=e235]:
+            - textbox "Describe a new system or update this one…" [ref=e236]: Find software engineering internship opportunities in Bengaluru for Python and React, at least two weeks before deadline. Use local sample data. Can you help build this system?
+            - button "Build system" [ref=e1176] [cursor=pointer]

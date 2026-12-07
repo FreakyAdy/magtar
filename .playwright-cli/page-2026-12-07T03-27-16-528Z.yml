@@ -1,0 +1,78 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Magtar home" [ref=e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=e6]: M
+      - generic [ref=e7]: MAGTAR
+    - navigation "Primary sections" [ref=e8]:
+      - button "Chat" [ref=e9] [cursor=pointer]
+      - button "Build" [ref=e10] [cursor=pointer]
+    - generic [ref=e11]:
+      - generic [ref=e171]:
+        - generic [ref=e172]: SYSTEM
+        - generic [ref=e173]: Find software engineering internships a…
+        - generic [ref=e174]: DRAFT
+      - button "Open Settings" [ref=e12] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e13]: ⚙
+        - text: Settings
+  - generic [ref=e14]:
+    - complementary "Workspace navigation" [ref=e15]:
+      - generic [ref=e176]:
+        - generic [ref=e177]: WORKSPACE
+        - button "Activity" [ref=e179] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e180]: ◷
+          - text: Activity
+      - generic [ref=e181]:
+        - generic [ref=e182]: SYSTEMS
+        - paragraph [ref=e184]: Saved systemsappear here.
+    - main "build workspace" [ref=e185]:
+      - region "Find software engineering internships a…" [ref=e187]:
+        - generic [ref=e188]:
+          - generic [ref=e189]:
+            - paragraph [ref=e190]: MAGTAR / BUILD
+            - heading "Find software engineering internships a…" [level=1] [ref=e191]
+            - generic [ref=e192]: BUILDING
+          - generic [ref=e193]:
+            - button "View activity" [ref=e194] [cursor=pointer]
+            - button "Save system" [disabled] [ref=e195]
+            - button "Save & run once" [disabled] [ref=e196]
+        - generic [ref=e197]:
+          - complementary "Workflow steps" [ref=e198]:
+            - generic [ref=e199]:
+              - generic [ref=e200]: STEPS
+              - generic [ref=e201]: BUILDING
+            - generic [ref=e202]:
+              - group [ref=e203]:
+                - generic "RUN ACCESS Read-only · local sample data +" [ref=e204] [cursor=pointer]:
+                  - generic [ref=e205]: RUN ACCESS
+                  - generic [ref=e206]: Read-only · local sample data
+                  - text: +
+              - group [ref=e433]:
+                - generic "Build plan 0 steps +" [ref=e434] [cursor=pointer]:
+                  - text: Build plan
+                  - generic [ref=e435]: 0 steps
+                  - text: +
+              - region "Step index" [ref=e207]:
+                - paragraph [ref=e436]: Steps will appear here as the system is constructed.
+          - region "Workflow system map" [ref=e209]:
+            - generic [ref=e211]:
+              - paragraph [ref=e212]: WORKFLOW
+              - paragraph [ref=e213]: Preparing plan…
+            - region "Workflow canvas" [ref=e214]:
+              - generic [ref=e437]:
+                - paragraph [ref=e442]: SYSTEM MAP / STANDBY
+                - heading "Planning your workflow…" [level=2] [ref=e443]
+                - paragraph [ref=e444]: Preparing a reviewable plan. Nothing will run until you choose to run it.
+          - complementary "Selected component inspector" [ref=e223]:
+            - generic [ref=e224]: INSPECTOR
+            - generic [ref=e445]:
+              - paragraph [ref=e446]: COMPONENT / NONE SELECTED
+              - heading "Inspect a step" [level=2] [ref=e447]
+              - paragraph [ref=e448]: Choose a node on the canvas or a step in the index. Its inputs, outputs, access, and configuration will appear here.
+        - form "Operator" [ref=e231]:
+          - generic [ref=e232]:
+            - generic [ref=e233]: OPERATOR
+            - status [ref=e234]: Preparing plan…
+          - generic [ref=e235]:
+            - textbox "Describe a new system or update this one…" [disabled] [ref=e236]: Find software engineering internships and hackathons for a student in Bengaluru this summer. I know Python and React, prefer remote or Bengaluru roles, and need at least two weeks before deadlines. Please summarize the best matches and build a system to find them.
+            - button "Build system" [disabled] [ref=e449]

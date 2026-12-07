@@ -1,0 +1,79 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Magtar home" [ref=e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=e6]: M
+      - generic [ref=e7]: MAGTAR
+    - navigation "Primary sections" [ref=e8]:
+      - button "Chat" [ref=e9] [cursor=pointer]
+      - button "Build" [ref=e10] [cursor=pointer]
+    - button "Open Settings" [active] [ref=e12] [cursor=pointer]:
+      - generic [aria-hidden] [ref=e13]: ⚙
+      - text: Settings
+  - generic [ref=e14]:
+    - complementary "Workspace navigation" [ref=e15]:
+      - generic [ref=e176]:
+        - generic [ref=e177]: WORKSPACE
+        - button "Activity" [ref=e179] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e180]: ◷
+          - text: Activity
+      - generic [ref=e181]:
+        - generic [ref=e182]: SYSTEMS
+        - list [ref=e594]:
+          - listitem [ref=e595]:
+            - button "Find software engineering internships a… V1 · ready" [ref=e596] [cursor=pointer]:
+              - generic [ref=e597]: Find software engineering internships a…
+              - generic [ref=e598]: V1 · ready
+    - main "settings workspace" [ref=e883]:
+      - text: + +
+      - region "Settings" [ref=e885]:
+        - generic [ref=e886]:
+          - button "Back to workspace" [ref=e887] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e888]: ←
+            - text: Back
+          - generic [ref=e889]:
+            - paragraph [ref=e890]: MAGTAR / PREFERENCES
+            - heading "Settings" [level=1] [ref=e891]
+            - paragraph [ref=e892]: Choose how Magtar plans systems. Your saved model settings stay on this device.
+        - generic [ref=e893]:
+          - region "OpenCode ACP" [ref=e894]:
+            - generic [ref=e895]:
+              - generic [ref=e896]:
+                - paragraph [ref=e897]: RECOMMENDED FOR TESTING
+                - heading "OpenCode ACP" [level=2] [ref=e898]
+              - generic [ref=e899]: Connected
+            - paragraph [ref=e900]: Starts OpenCode on this computer and selects Big Pickle for the current Magtar session. It uses the provider account already configured in OpenCode.
+            - paragraph [ref=e901]: Connected in plan. OpenCode uses its selected model; Magtar runs only local fixtures.
+            - generic [ref=e902]:
+              - button "Disconnect" [ref=e903] [cursor=pointer]
+              - button "Selected" [disabled] [ref=e904]
+              - generic [ref=e905]: OpenCode/Big Pickle
+          - region "OpenAI-compatible model" [ref=e906]:
+            - generic [ref=e907]:
+              - generic [ref=e908]:
+                - paragraph [ref=e909]: LOCAL OR API-COMPATIBLE
+                - heading "OpenAI-compatible model" [level=2] [ref=e910]
+              - generic [ref=e911]: Optional
+            - paragraph [ref=e912]: Use Ollama, LM Studio, or a compatible HTTPS endpoint. Local models need no API key. Remote endpoints require a key saved in the desktop credential store.
+            - generic [ref=e913]:
+              - generic [ref=e914]:
+                - generic [ref=e915]: API base URL
+                - textbox "API base URL For example, http://127.0.0.1:11434/v1" [ref=e916]:
+                  - /placeholder: http://127.0.0.1:11434/v1
+                  - text: http://127.0.0.1:11434/v1
+                - generic [ref=e917]: For example, http://127.0.0.1:11434/v1
+              - generic [ref=e918]:
+                - generic [ref=e919]: Model name
+                - textbox "Model name" [ref=e920]:
+                  - /placeholder: For example, qwen2.5-coder:14b
+            - generic [ref=e921]:
+              - generic [ref=e922]: API key
+              - generic [ref=e923]:
+                - textbox "API key" [disabled] [ref=e924]:
+                  - /placeholder: Optional for local models
+                - button "Save key" [disabled] [ref=e925]
+              - generic [ref=e926]: API keys require Magtar Desktop. Browser preview supports local endpoints without a key.
+            - generic [ref=e927]:
+              - button "Save model settings" [ref=e928] [cursor=pointer]
+              - button "Test connection" [disabled] [ref=e929]
+              - button "Use this model" [disabled] [ref=e930]

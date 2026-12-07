@@ -1,0 +1,151 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Magtar home" [ref=e5] [cursor=pointer]:
+      - /url: "#chat"
+      - generic [aria-hidden] [ref=e6]: M
+      - generic [ref=e7]: MAGTAR
+      - generic [ref=e8]: LOCAL / 01
+    - navigation "Primary sections" [ref=e9]:
+      - button "01 Chat" [ref=e10] [cursor=pointer]:
+        - generic [ref=e11]: "01"
+        - text: Chat
+      - button "02 Build" [ref=e12] [cursor=pointer]:
+        - generic [ref=e13]: "02"
+        - text: Build
+    - generic [ref=e14]:
+      - generic [ref=e15]: SYSTEM
+      - generic [ref=e16]: Opportunity Discovery
+      - generic [ref=e17]: DRAFT
+  - generic [ref=e19]:
+    - complementary "Workspace navigation" [ref=e20]:
+      - generic [ref=e21]:
+        - generic [ref=e22]:
+          - generic [ref=e23]: WORKSPACE
+          - generic [ref=e24]: M-01
+        - button "Activity" [ref=e25] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e26]: ◷
+          - text: Activity
+      - generic [ref=e27]:
+        - generic [ref=e28]:
+          - generic [ref=e29]: SYSTEMS
+          - generic [ref=e30]: "00"
+        - paragraph [ref=e31]: Saved systemsappear here.
+      - generic [ref=e32]: LOCAL WORKSPACE
+    - main "build workspace" [ref=e91]:
+      - region "Opportunity Discovery" [ref=e93]:
+        - generic [ref=e94]:
+          - generic [ref=e95]:
+            - paragraph [ref=e96]: MAGTAR / BUILD
+            - heading "Opportunity Discovery" [level=1] [ref=e97]
+            - generic [ref=e98]: BUILDING
+          - generic [ref=e99]:
+            - button "View activity" [ref=e100] [cursor=pointer]
+            - button "Save system" [disabled] [ref=e101]
+            - button "Save & run once" [disabled] [ref=e102]
+        - generic [ref=e103]:
+          - complementary "Build conversation" [ref=e104]:
+            - generic [ref=e105]:
+              - generic [ref=e106]: OPERATOR
+              - generic [ref=e107]: BUILDING
+            - generic [ref=e108]:
+              - paragraph [ref=e111]: I’m assembling the steps in order. You can inspect each component as it appears.
+              - generic [ref=e112]:
+                - generic [ref=e113]: SYSTEM GOAL
+                - textbox "SYSTEM GOAL" [disabled] [ref=e114]:
+                  - /placeholder: Describe the result you want…
+                  - text: Find software engineering internships and hackathons for a student in Bengaluru this summer. I know Python and React, and I only want opportunities with deadlines at least two weeks away.
+                - button "Regenerate draft" [disabled] [ref=e156]
+              - region "Build plan" [ref=e157]:
+                - paragraph [ref=e158]: PLAN / 5 STEPS
+                - list [ref=e159]:
+                  - listitem [ref=e160]: Collect opportunities
+                  - listitem [ref=e161]: Normalize listings
+                  - listitem [ref=e162]: Check fit and timing
+                  - listitem [ref=e163]: Rank matches
+                  - listitem [ref=e164]: Prepare a review brief
+              - region "Workflow steps" [ref=e116]:
+                - paragraph [ref=e117]: STEP INDEX
+                - list [ref=e165]:
+                  - listitem [ref=e166]:
+                    - button "01 Collect opportunities BUILDING" [ref=e167] [cursor=pointer]:
+                      - generic [ref=e168]: "01"
+                      - generic [ref=e169]: Collect opportunities
+                      - generic [ref=e170]: BUILDING
+                  - listitem [ref=e171]:
+                    - button "02 Normalize listings PROPOSED" [ref=e172] [cursor=pointer]:
+                      - generic [ref=e173]: "02"
+                      - generic [ref=e174]: Normalize listings
+                      - generic [ref=e175]: PROPOSED
+          - region "Workflow system map" [ref=e119]:
+            - generic [ref=e120]:
+              - generic [ref=e121]:
+                - paragraph [ref=e122]: LIVE SYSTEM MAP
+                - paragraph [ref=e123]: 0 of 5 steps ready
+              - button "Activity" [ref=e124] [cursor=pointer]
+            - region "Workflow canvas" [ref=e125]:
+              - application [ref=e176]:
+                - generic [ref=e178]:
+                  - generic:
+                    - generic:
+                      - group "Collect opportunities, building" [ref=e179]:
+                        - article "Collect opportunities, building" [ref=e180]:
+                          - generic [ref=e181]:
+                            - generic [ref=e182]:
+                              - generic [ref=e183]: source search
+                              - generic [ref=e184]: building
+                            - heading "Collect opportunities" [level=3] [ref=e185]
+                            - paragraph [ref=e186]: Loads a small local fixture of internship and hackathon listings.
+                            - generic [ref=e187]:
+                              - generic [ref=e188]: IN 0
+                              - generic [ref=e189]: OUT 1
+                          - generic [ref=e190]:
+                            - generic [ref=e191]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e192]'
+                      - group "Normalize listings, proposed" [ref=e193]:
+                        - article "Normalize listings, proposed" [ref=e194]:
+                          - generic [ref=e195]:
+                            - 'generic "Input: Opportunities" [ref=e196]'
+                            - generic [ref=e197]: Opportunities
+                          - generic [ref=e198]:
+                            - generic [ref=e199]:
+                              - generic [ref=e200]: normalize
+                              - generic [ref=e201]: proposed
+                            - heading "Normalize listings" [level=3] [ref=e202]
+                            - paragraph [ref=e203]: Removes duplicate fixture entries and makes fields consistent.
+                            - generic [ref=e204]:
+                              - generic [ref=e205]: IN 1
+                              - generic [ref=e206]: OUT 1
+                          - generic [ref=e207]:
+                            - generic [ref=e208]: Opportunities
+                            - 'generic "Output: Opportunities" [ref=e209]'
+                - generic "Control Panel" [ref=e210]:
+                  - button "Zoom In" [ref=e211] [cursor=pointer]
+                  - button "Zoom Out" [ref=e214] [cursor=pointer]
+                  - button "Fit View" [ref=e217] [cursor=pointer]
+                - link "React Flow attribution" [ref=e221] [cursor=pointer]:
+                  - /url: https://reactflow.dev/attribution
+                  - text: React Flow
+            - region "Relay Council mock review" [ref=e134]:
+              - generic [ref=e135]:
+                - generic [ref=e136]: RELAY COUNCIL / MOCK REVIEW
+                - generic [ref=e137]: Advice only · never grants access
+              - generic [ref=e138]:
+                - generic [ref=e139]:
+                  - strong [ref=e140]: ANALYST
+                  - generic [ref=e141]: … Structure in progress
+                - generic [ref=e142]:
+                  - strong [ref=e143]: GUARDIAN
+                  - generic [ref=e144]: ✓ Local fixtures · read-only
+                - generic [ref=e145]:
+                  - strong [ref=e146]: ADVOCATE
+                  - generic [ref=e147]: ✓ Goal retained
+          - complementary "Selected component inspector" [ref=e148]:
+            - generic [ref=e149]: INSPECTOR
+            - generic [ref=e152]:
+              - paragraph [ref=e153]: COMPONENT / NONE SELECTED
+              - heading "Inspect a step" [level=2] [ref=e154]
+              - paragraph [ref=e155]: Choose a node on the canvas or a step in the index. Its inputs, outputs, access, and configuration will appear here.
+  - contentinfo "Application status" [ref=e39]:
+    - generic [ref=e40]: MOCK PROVIDERS
+    - generic [ref=e42]: DATA STAYS ON THIS DEVICE
+    - generic [ref=e43]: BUILD 0.1 / BUILD
