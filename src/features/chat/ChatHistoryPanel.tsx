@@ -6,9 +6,16 @@ export interface ChatHistoryPanelProps {
   activeThreadId: string | null;
   onNewChat(): void;
   onSelectThread(threadId: string): void;
+  onDeleteThread?(threadId: string): void;
 }
 
-export function ChatHistoryPanel({ threads: suppliedThreads, activeThreadId, onNewChat, onSelectThread }: ChatHistoryPanelProps) {
+export function ChatHistoryPanel({
+  threads: suppliedThreads,
+  activeThreadId,
+  onNewChat,
+  onSelectThread,
+  onDeleteThread,
+}: ChatHistoryPanelProps) {
   const threads = Array.isArray(suppliedThreads) ? suppliedThreads : [];
   return (
     <section className="chat-history" aria-label="Chat history">
@@ -25,21 +32,41 @@ export function ChatHistoryPanel({ threads: suppliedThreads, activeThreadId, onN
       {threads.length ? (
         <nav className="chat-history__list" aria-label="Recent chats">
           <ul>
-            {threads.map((thread) => (
-              <li key={thread.id}>
-                <button
-                  className={thread.id === activeThreadId ? "is-active" : ""}
-                  type="button"
-                  onClick={() => onSelectThread(thread.id)}
-                  aria-current={thread.id === activeThreadId ? "page" : undefined}
-                  title={thread.title}
+            {threads.map((thread) => {
+              const labelTitle = thread.title || "New chat";
+              return (
+                <li
+                  key={thread.id}
+                  className={onDeleteThread ? "chat-history__item chat-history__item--deletable" : "chat-history__item"}
                 >
-                  <span className="chat-history__title">{thread.title || "New chat"}</span>
-                  <span className="chat-history__preview">{thread.preview || "No messages yet"}</span>
-                  <time dateTime={thread.updatedAt}>{formatHistoryDate(thread.updatedAt)}</time>
-                </button>
-              </li>
-            ))}
+                  <button
+                    className={`chat-history__row${thread.id === activeThreadId ? " is-active" : ""}`}
+                    type="button"
+                    onClick={() => onSelectThread(thread.id)}
+                    aria-current={thread.id === activeThreadId ? "page" : undefined}
+                    title={labelTitle}
+                  >
+                    <span className="chat-history__title">{labelTitle}</span>
+                    <span className="chat-history__preview">{thread.preview || "No messages yet"}</span>
+                    <time dateTime={thread.updatedAt}>{formatHistoryDate(thread.updatedAt)}</time>
+                  </button>
+                  {onDeleteThread && (
+                    <button
+                      className="chat-history__delete"
+                      type="button"
+                      aria-label={`Delete chat ${labelTitle}`}
+                      title={`Delete chat ${labelTitle}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDeleteThread(thread.id);
+                      }}
+                    >
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </nav>
       ) : (

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Artifact, Run, RunEvent, System } from "../../domain/contracts";
 import { createDemoSystem } from "../../domain/planner";
 import { createRepositories, type StorageLike } from "../repositories";
@@ -200,5 +200,110 @@ describe("browser-preview repositories", () => {
     const repositories = await createRepositories({ backend: "browser", storage: new MemoryStorage(), now: () => savedAt });
     await expect(repositories.secretStore.set({ id: "secret_ref", provider: "mock", label: "Credential" }, "never-save-me"))
       .rejects.toThrow("Credential storage is disabled");
+  });
+
+  it("renames a system while preserving immutable version history", async () => {
+    const storage = new MemoryStorage();
+    let currentTime = savedAt;
+    const { systemRepository } = await createRepositories({
+      backend: "browser",
+      storage,
+      now: () => currentTime,
+    });
+    const system = draftSystem();
+    await systemRepository.saveSystem(system);
+
+    currentTime = "2026-12-07T11:00:00.000Z";
+    const renamed = await systemRepository.renameSystem(system.id, "  Renamed Opportunity Finder  ");
+
+    expect(renamed?.name).toBe("Renamed Opportunity Finder");
+    expect(renamed?.version).toBe(1);
+    expect(renamed?.updatedAt).toBe("2026-12-07T11:00:00.000Z");
+    expect((await systemRepository.getSystem(system.id))?.name).toBe("Renamed Opportunity Finder");
+    expect((await systemRepository.loadVersion(system.id, 1))?.snapshot.name).toBe(system.name);
+    expect(await systemRepository.renameSystem("missing_system", "Nope")).toBeUndefined();
+    await expect(systemRepository.renameSystem(system.id, "   ")).rejects.toThrow("System name cannot be empty.");
+  });
+
+  it("deletes a system along with its versions, runs, events, and artifacts while keeping others", async () => {
+    const storage = new MemoryStorage();
+    const repositories = await createRepositories({ backend: "browser", storage, now: () => savedAt });
+    const first = draftSystem();
+    const second: System = { ...draftSystem(), id: "system_keep", name: "Keep me" };
+
+    const v1 = await repositories.systemRepository.saveSystem(first);
+    const vKeep = await repositories.systemRepository.saveSystem(second);
+
+    const run = makeRun(first, v1.version);
+    const keepRun: Run = { ...makeRun(second, vKeep.version), id: "run_keep" };
+    await repositories.runRepository.saveRun(run, v1);
+    await repositories.runRepository.appendRunEmission(runEvent(1, "run.started"));
+    await repositories.runRepository.saveArtifacts([makeArtifact()]);
+    await repositories.runRepository.saveRun(keepRun, vKeep);
+
+    await repositories.systemRepository.deleteSystem(first.id);
+
+    expect(await repositories.systemRepository.getSystem(first.id)).toBeUndefined();
+    expect(await repositories.systemRepository.listVersions(first.id)).toEqual([]);
+    expect(await repositories.runRepository.listRuns(first.id)).toEqual([]);
+    expect(await repositories.runRepository.loadRun(run.id)).toBeUndefined();
+    expect((await repositories.systemRepository.listSystems()).map((s) => s.id)).toEqual(["system_keep"]);
+    expect(await repositories.runRepository.loadRun(keepRun.id)).toBeDefined();
+  });
+});
+
+describe("sqlite repositories system management", () => {
+  it("renames and deletes a system inside SQLite transactions", async () => {
+    vi.resetModules();
+    const executed: Array<{ sql: string; params?: unknown[] }> = [];
+    const storedSystem = draftSystem();
+    const fakeDb = {
+      async execute(sql: string, bindValues?: unknown[]) {
+        executed.push({ sql, params: bindValues });
+        return { rowsAffected: 1 };
+      },
+      async select(sql: string) {
+        if (sql.includes("FROM systems WHERE id = $1")) {
+          return [{ id: storedSystem.id, current_version: storedSystem.version, current_json: JSON.stringify(storedSystem) }];
+        }
+        return [];
+      },
+    };
+
+    vi.doMock("@tauri-apps/plugin-sql", () => ({
+      default: { load: async () => fakeDb },
+    }));
+
+    const { createRepositories: createMockedRepos } = await import("../repositories");
+    const { systemRepository, backend } = await createMockedRepos({
+      backend: "sqlite",
+      now: () => "2026-12-07T12:00:00.000Z",
+    });
+    expect(backend).toBe("sqlite");
+
+    executed.length = 0;
+    const renamed = await systemRepository.renameSystem(storedSystem.id, "  Renamed SQLite System  ");
+    expect(renamed?.name).toBe("Renamed SQLite System");
+    expect(renamed?.updatedAt).toBe("2026-12-07T12:00:00.000Z");
+    expect(executed.map((entry) => entry.sql)).toEqual([
+      "BEGIN TRANSACTION",
+      "UPDATE systems SET name = $1, updated_at = $2, current_json = $3 WHERE id = $4",
+      "COMMIT",
+    ]);
+
+    executed.length = 0;
+    await systemRepository.deleteSystem(storedSystem.id);
+    expect(executed.map((entry) => entry.sql)).toEqual([
+      "BEGIN TRANSACTION",
+      "DELETE FROM artifacts WHERE run_id IN (SELECT id FROM runs WHERE system_id = $1)",
+      "DELETE FROM run_events WHERE run_id IN (SELECT id FROM runs WHERE system_id = $1)",
+      "DELETE FROM runs WHERE system_id = $1",
+      "DELETE FROM system_versions WHERE system_id = $1",
+      "DELETE FROM systems WHERE id = $1",
+      "COMMIT",
+    ]);
+
+    vi.doUnmock("@tauri-apps/plugin-sql");
+    vi.resetModules();
   });
 });

@@ -4,6 +4,8 @@ import type {
   EntityId,
   ISODateTime,
   JsonValue,
+  PermissionGrant,
+  PermissionOperation,
   RunEvent,
   SourceReference,
   System,
@@ -26,7 +28,11 @@ export interface MockRunOptions {
   sleep?: (milliseconds: number) => Promise<void>;
   failAtNodeId?: EntityId;
   signal?: AbortSignal;
+  approvedActionDigests?: string[];
+  deniedActionDigests?: string[];
 }
+
+const consequentialOperations = new Set<PermissionOperation>(["write", "submit", "spend", "delete"]);
 
 export class WorkflowValidationError extends Error {
   readonly errors: ReturnType<typeof validateSystem>["errors"];
@@ -140,23 +146,34 @@ export async function* runMockWorkflow(
     const attempt = 1;
     yield { event: events("node.started", { nodeId: node.id, attempt }) };
 
-    const requested = node.permissionIds
+    const nodePermissions = node.permissionIds
       .map((permissionId) => system.permissions.find((permission) => permission.id === permissionId))
-      .filter((permission): permission is NonNullable<typeof permission> => Boolean(permission))
-      .find((permission) => permission.state !== "granted");
-    const consequential = node.permissionIds
-      .map((permissionId) => system.permissions.find((permission) => permission.id === permissionId))
-      .filter((permission): permission is NonNullable<typeof permission> => Boolean(permission))
-      .find((permission) => ["write", "submit", "spend", "delete"].includes(permission.operation));
+      .filter((permission): permission is PermissionGrant => Boolean(permission));
 
-    if (requested) {
-      if (requested.state === "requested") {
-        const approval = createApproval(system, runId, node.id, requested.id, requested.operation, requested.resourceScope, idFactory);
-        yield { event: events("approval.required", { approval }) };
-      } else {
+    const blocked = nodePermissions.find((permission) => permission.state !== "granted" && permission.state !== "requested");
+    if (blocked) {
+      const error = {
+        code: "PERMISSION_NOT_GRANTED",
+        message: `Access for ${blocked.resourceScope} was ${blocked.state}. Review the permission before running this step.`,
+        retryable: false,
+        entityId: node.id,
+      };
+      yield { event: events("node.failed", { nodeId: node.id, attempt, error }) };
+      yield {
+        event: events("run.failed", { nodeId: node.id, attempt, error, artifactIds: artifacts.map((artifact) => artifact.id) }),
+      };
+      return;
+    }
+
+    for (const permission of nodePermissions) {
+      const needsApproval = permission.state === "requested" || consequentialOperations.has(permission.operation);
+      if (!needsApproval) continue;
+
+      const actionDigest = buildActionDigest(system, node.id, permission);
+      if (options.deniedActionDigests?.includes(actionDigest)) {
         const error = {
-          code: "PERMISSION_NOT_GRANTED",
-          message: `Access for ${requested.resourceScope} was ${requested.state}. Review the permission before running this step.`,
+          code: "PERMISSION_DENIED",
+          message: `User denied permission for ${permission.operation} access to ${permission.resourceScope}.`,
           retryable: false,
           entityId: node.id,
         };
@@ -164,12 +181,14 @@ export async function* runMockWorkflow(
         yield {
           event: events("run.failed", { nodeId: node.id, attempt, error, artifactIds: artifacts.map((artifact) => artifact.id) }),
         };
+        return;
       }
-      return;
-    }
 
-    if (consequential) {
-      const approval = createApproval(system, runId, node.id, consequential.id, consequential.operation, consequential.resourceScope, idFactory);
+      if (options.approvedActionDigests?.includes(actionDigest)) {
+        continue;
+      }
+
+      const approval = createApproval(system, runId, node.id, permission, idFactory);
       yield { event: events("approval.required", { approval }) };
       return;
     }
@@ -225,13 +244,19 @@ export async function* runMockWorkflow(
   };
 }
 
+function buildActionDigest(
+  system: System,
+  nodeId: EntityId,
+  permission: Pick<PermissionGrant, "id" | "operation" | "resourceScope">,
+): string {
+  return `${system.id}:${system.version}:${nodeId}:${permission.id}:${permission.operation}:${permission.resourceScope}`;
+}
+
 function createApproval(
   system: System,
   runId: EntityId,
   nodeId: EntityId,
-  permissionId: EntityId,
-  operation: string,
-  resourceScope: string,
+  permission: Pick<PermissionGrant, "id" | "operation" | "resourceScope">,
   idFactory: IdFactory,
 ): Approval {
   return {
@@ -240,8 +265,8 @@ function createApproval(
     systemId: system.id,
     systemVersion: system.version,
     nodeId,
-    actionDigest: `${system.id}:${system.version}:${nodeId}:${permissionId}:${operation}:${resourceScope}`,
-    userVisibleSummary: `Review ${operation} access to ${resourceScope} for this step. Approval applies to this run only.`,
+    actionDigest: buildActionDigest(system, nodeId, permission),
+    userVisibleSummary: `Review ${permission.operation} access to ${permission.resourceScope} for this step. Approval applies to this run only.`,
     state: "pending",
   };
 }

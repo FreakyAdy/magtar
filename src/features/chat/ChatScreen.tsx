@@ -9,16 +9,39 @@ export interface ChatScreenProps {
   onSubmitMessage(prompt: string, threadId: string | null): void | Promise<void>;
   onOpenBuild(request: OpenBuildRequest): void;
   onBackToHistory?(): void;
+  onOpenSettings?(): void;
 }
 
-export function ChatScreen({ thread, busy, onSubmitMessage, onOpenBuild, onBackToHistory }: ChatScreenProps) {
+const STARTER_PROMPTS = [
+  "Compare internship and hackathon options for this month",
+  "Build a workflow to filter and rank remote AI internships",
+  "What should I review before automating an outreach flow?",
+];
+
+export function ChatScreen({
+  thread,
+  busy,
+  onSubmitMessage,
+  onOpenBuild,
+  onBackToHistory,
+  onOpenSettings,
+}: ChatScreenProps) {
   const [draft, setDraft] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const threadEndRef = useRef<HTMLDivElement>(null);
+  const previousThreadIdRef = useRef<string | null>(thread?.id ?? null);
   const activeThreadId = thread?.id ?? null;
   const messages = thread?.messages ?? [];
+
+  useEffect(() => {
+    const previous = previousThreadIdRef.current;
+    previousThreadIdRef.current = activeThreadId;
+    if (previous !== null && activeThreadId !== previous) {
+      setSubmitError("");
+    }
+  }, [activeThreadId]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -31,9 +54,8 @@ export function ChatScreen({ thread, busy, onSubmitMessage, onOpenBuild, onBackT
     textarea.style.height = `${Math.min(textarea.scrollHeight, 180)}px`;
   }, [draft]);
 
-  const submitPrompt = async (event?: FormEvent<HTMLFormElement>) => {
-    event?.preventDefault();
-    const prompt = draft.trim();
+  const submitPromptText = async (rawPrompt: string) => {
+    const prompt = rawPrompt.trim();
     if (!prompt || busy || submitting) return;
 
     setSubmitError("");
@@ -50,6 +72,11 @@ export function ChatScreen({ thread, busy, onSubmitMessage, onOpenBuild, onBackT
     }
   };
 
+  const submitPrompt = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    await submitPromptText(draft);
+  };
+
   const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
@@ -62,21 +89,43 @@ export function ChatScreen({ thread, busy, onSubmitMessage, onOpenBuild, onBackT
   return (
     <section className="chat-screen" aria-labelledby="chat-heading">
       <header className="chat-screen__header">
-        <div className="chat-screen__header-title">
-          {onBackToHistory && (
-            <button className="chat-screen__back" type="button" onClick={onBackToHistory} aria-label="Back to chat history">
-              <span aria-hidden="true">←</span>
+        <div className="chat-screen__header-inner">
+          <div className="chat-screen__header-title">
+            {onBackToHistory && (
+              <button className="chat-screen__back" type="button" onClick={onBackToHistory} aria-label="Toggle chat history">
+                <span aria-hidden="true">←</span>
+              </button>
+            )}
+            <h1 id="chat-heading">Chat</h1>
+            {thread && <span className="chat-screen__thread-name" title={thread.title}>{thread.title}</span>}
+          </div>
+          {onOpenSettings && (
+            <button className="chat-screen__settings" type="button" onClick={onOpenSettings}>
+              Model settings
             </button>
           )}
-          <h1 id="chat-heading">Chat</h1>
-          {thread && <span className="chat-screen__thread-name" title={thread.title}>{thread.title}</span>}
         </div>
       </header>
 
       <section className="chat-screen__conversation" aria-label="Conversation">
         {messages.length === 0 ? (
           <div className="chat-screen__empty">
-            <h2>What would you like to work through?</h2>
+            <div className="chat-screen__empty-inner">
+              <h2>What would you like to work through?</h2>
+              <div className="chat-screen__starters" role="group" aria-label="Example prompts">
+                {STARTER_PROMPTS.map((starter) => (
+                  <button
+                    key={starter}
+                    type="button"
+                    className="chat-screen__starter"
+                    disabled={isBusy}
+                    onClick={() => { void submitPromptText(starter); }}
+                  >
+                    {starter}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         ) : (
           <div className="chat-screen__messages" role="log" aria-live="polite" aria-relevant="additions text">
@@ -109,23 +158,25 @@ export function ChatScreen({ thread, busy, onSubmitMessage, onOpenBuild, onBackT
       </section>
 
       <div className="chat-screen__composer-area">
-        {submitError && <p className="chat-screen__error" role="alert">{submitError}</p>}
-        <form className="chat-screen__composer" onSubmit={(event) => { void submitPrompt(event); }}>
-          <textarea
-            ref={textareaRef}
-            id="chat-prompt"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={handleComposerKeyDown}
-            placeholder="Message Magtar"
-            rows={1}
-            aria-label="Message Magtar"
-          />
-          <button className="chat-screen__send" type="submit" disabled={!draft.trim() || isBusy} aria-label={isBusy ? "Magtar is responding" : "Send message"}>
-            <span aria-hidden="true">↑</span>
-          </button>
-        </form>
-        <p className="chat-screen__composer-hint">Enter to send · Shift+Enter for a new line</p>
+        <div className="chat-screen__composer-inner">
+          {submitError && <p className="chat-screen__error" role="alert">{submitError}</p>}
+          <form className="chat-screen__composer" onSubmit={(event) => { void submitPrompt(event); }}>
+            <textarea
+              ref={textareaRef}
+              id="chat-prompt"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={handleComposerKeyDown}
+              placeholder="Message Magtar"
+              rows={1}
+              aria-label="Message Magtar"
+            />
+            <button className="chat-screen__send" type="submit" disabled={!draft.trim() || isBusy} aria-label={isBusy ? "Magtar is responding" : "Send message"}>
+              <span aria-hidden="true">↑</span>
+            </button>
+          </form>
+          <p className="chat-screen__composer-hint">Enter to send · Shift+Enter for a new line</p>
+        </div>
       </div>
     </section>
   );
@@ -148,6 +199,9 @@ function ChatMessageView({ message, previousUserMessage, thread, onOpenBuild }: 
   }
 
   const canBuild = Boolean(previousUserMessage && thread && isBuildRequest(previousUserMessage.content));
+  const permissionPreview = canBuild && previousUserMessage
+    ? getBuildPermissionPreview(previousUserMessage.content)
+    : null;
   return (
     <article className={`chat-message chat-message--assistant${message.status === "error" ? " is-error" : ""}`}>
       <span className="chat-message__mark" aria-hidden="true">M</span>
@@ -157,23 +211,43 @@ function ChatMessageView({ message, previousUserMessage, thread, onOpenBuild }: 
           <MarkdownContent content={message.content} />
         </div>
         {message.status === "pending" && <p className="chat-message__pending">Working on it…</p>}
-        {canBuild && previousUserMessage && thread && (
-          <button
-            className="chat-message__build-action"
-            type="button"
-            onClick={() => onOpenBuild({
-              prompt: previousUserMessage.content,
-              threadId: thread.id,
-              messages: thread.messages,
-            })}
-            disabled={message.status === "pending"}
-          >
-            Build this system <span aria-hidden="true">↗</span>
-          </button>
+        {canBuild && previousUserMessage && thread && permissionPreview && (
+          <div className="chat-message__build-bar">
+            <button
+              className="chat-message__build-action"
+              type="button"
+              onClick={() => onOpenBuild({
+                prompt: previousUserMessage.content,
+                threadId: thread.id,
+                messages: thread.messages,
+              })}
+              disabled={message.status === "pending"}
+            >
+              Build this system <span aria-hidden="true">↗</span>
+            </button>
+            <span className={`chat-message__permission-preview${permissionPreview.requiresReview ? " is-review" : ""}`}>
+              <span className="chat-message__permission-dot" aria-hidden="true" />
+              {permissionPreview.label}
+            </span>
+          </div>
         )}
       </div>
     </article>
   );
+}
+
+function getBuildPermissionPreview(prompt: string): { label: string; requiresReview: boolean } {
+  const mentionsExternalAction = /\b(send|submit|email|post|publish|write|update|delete|remove|apply|purchase|spend|pay|message|slack|webhook)\b/i.test(prompt);
+  if (mentionsExternalAction) {
+    return {
+      label: "Requires your permission review before running",
+      requiresReview: true,
+    };
+  }
+  return {
+    label: "Drafts visual graph · Read-only until you approve actions",
+    requiresReview: false,
+  };
 }
 
 type MarkdownBlock =

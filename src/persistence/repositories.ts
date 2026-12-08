@@ -21,10 +21,15 @@ export interface StorageLike {
   setItem(key: string, value: string): void;
 }
 
-interface RepositoryStore extends SystemRepository, RunRepository {}
+export interface ManagedSystemRepository extends SystemRepository {
+  renameSystem(systemId: EntityId, name: string): Promise<System | undefined>;
+  deleteSystem(systemId: EntityId): Promise<void>;
+}
+
+interface RepositoryStore extends ManagedSystemRepository, RunRepository {}
 
 export interface Repositories {
-  systemRepository: SystemRepository;
+  systemRepository: ManagedSystemRepository;
   runRepository: RunRepository;
   secretStore: SecretStore;
   backend: "sqlite" | "browser-preview";
@@ -146,6 +151,30 @@ class BrowserRepositoryStore implements RepositoryStore {
   async loadVersion(systemId: EntityId, version: number): Promise<SystemVersion | undefined> {
     const item = this.readState().systems[systemId]?.versions.find((entry) => entry.version === version);
     return item ? clone(item) : undefined;
+  }
+
+  async renameSystem(systemId: EntityId, name: string): Promise<System | undefined> {
+    const trimmed = normalizeSystemName(name);
+    const state = this.readState();
+    const stored = state.systems[systemId];
+    if (!stored) return undefined;
+    const updated = clone({ ...stored.current, name: trimmed, updatedAt: this.now() });
+    stored.current = updated;
+    this.writeState(state);
+    return clone(updated);
+  }
+
+  async deleteSystem(systemId: EntityId): Promise<void> {
+    const state = this.readState();
+    let changed = Boolean(state.systems[systemId]);
+    delete state.systems[systemId];
+    for (const [runId, stored] of Object.entries(state.runs)) {
+      if (stored.run.systemId === systemId) {
+        delete state.runs[runId];
+        changed = true;
+      }
+    }
+    if (changed) this.writeState(state);
   }
 
   async saveRun(run: Run, systemVersion: SystemVersion): Promise<void> {
@@ -409,6 +438,55 @@ class SqliteRepositoryStore implements RepositoryStore {
     return rows[0] ? versionFromRow(rows[0]) : undefined;
   }
 
+  async renameSystem(systemId: EntityId, name: string): Promise<System | undefined> {
+    const trimmed = normalizeSystemName(name);
+    await this.database.execute("BEGIN TRANSACTION");
+    try {
+      const rows = await this.database.select<SystemRow>(
+        "SELECT id, current_version, current_json FROM systems WHERE id = $1 LIMIT 1",
+        [systemId],
+      );
+      if (!rows[0]) {
+        await this.database.execute("COMMIT");
+        return undefined;
+      }
+      const current = parseJson<System>(rows[0].current_json);
+      const updatedAt = this.now();
+      const updated = clone({ ...current, name: trimmed, updatedAt });
+      const safeSystem = JSON.stringify(redactSensitive(updated));
+      await this.database.execute(
+        "UPDATE systems SET name = $1, updated_at = $2, current_json = $3 WHERE id = $4",
+        [trimmed, updatedAt, safeSystem, systemId],
+      );
+      await this.database.execute("COMMIT");
+      return clone(updated);
+    } catch (error) {
+      await this.database.execute("ROLLBACK").catch(() => undefined);
+      throw error;
+    }
+  }
+
+  async deleteSystem(systemId: EntityId): Promise<void> {
+    await this.database.execute("BEGIN TRANSACTION");
+    try {
+      await this.database.execute(
+        "DELETE FROM artifacts WHERE run_id IN (SELECT id FROM runs WHERE system_id = $1)",
+        [systemId],
+      );
+      await this.database.execute(
+        "DELETE FROM run_events WHERE run_id IN (SELECT id FROM runs WHERE system_id = $1)",
+        [systemId],
+      );
+      await this.database.execute("DELETE FROM runs WHERE system_id = $1", [systemId]);
+      await this.database.execute("DELETE FROM system_versions WHERE system_id = $1", [systemId]);
+      await this.database.execute("DELETE FROM systems WHERE id = $1", [systemId]);
+      await this.database.execute("COMMIT");
+    } catch (error) {
+      await this.database.execute("ROLLBACK").catch(() => undefined);
+      throw error;
+    }
+  }
+
   async saveRun(run: Run, systemVersion: SystemVersion): Promise<void> {
     assertRunVersion(run, systemVersion);
     const existing = await this.database.select<{ system_id: string; system_version: number }>(
@@ -579,6 +657,12 @@ class SqliteRepositoryStore implements RepositoryStore {
         safeArtifact.summary, JSON.stringify(safeArtifact.content), JSON.stringify(safeArtifact.sources), safeArtifact.createdAt],
     );
   }
+}
+
+function normalizeSystemName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("System name cannot be empty.");
+  return trimmed;
 }
 
 function assertRunVersion(run: Run, systemVersion: SystemVersion): void {

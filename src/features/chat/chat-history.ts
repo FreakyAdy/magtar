@@ -34,5 +34,5 @@ export function getChatThreadTitle(prompt: string): string {
 }
 
 export function isBuildRequest(prompt: string): boolean {
-  return /\b(build|workflow|system|automate|automation|internship|hackathon|recurring|repeatable)\b/i.test(prompt);
+  return /\b(build|workflow|system|automate|automation|internships?|hackathons?|fellowships?|opportunit(?:y|ies)|recurring|repeatable|schedule|pipeline|track|monitor)\b/i.test(prompt);
 }

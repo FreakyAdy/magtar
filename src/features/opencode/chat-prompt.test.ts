@@ -16,6 +16,8 @@ describe("OpenCode Chat prompt", () => {
     expect(prompt).toContain("Magtar has a Build workspace");
     expect(prompt).toContain("bundled sample data");
     expect(prompt).toContain("There are no templates");
+    expect(prompt).toContain("JSON workflow");
+    expect(prompt).toContain("permission review");
     expect(prompt).toContain("no stipend, employer, or apply-link fields");
   });
 

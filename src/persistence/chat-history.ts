@@ -8,6 +8,7 @@ export interface ChatHistoryRepository {
   listThreads(): Promise<ChatThread[]>;
   getThread(threadId: string): Promise<ChatThread | undefined>;
   saveThread(thread: ChatThread): Promise<void>;
+  deleteThread(threadId: string): Promise<void>;
 }
 
 interface StorageLike {
@@ -92,6 +93,13 @@ class BrowserChatHistoryRepository implements ChatHistoryRepository {
     this.storage.setItem(STORAGE_KEY, JSON.stringify(state));
   }
 
+  async deleteThread(threadId: string): Promise<void> {
+    const state = this.readState();
+    if (!(threadId in state.threads)) return;
+    delete state.threads[threadId];
+    this.storage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
   private readState(): BrowserChatState {
     const raw = this.storage.getItem(STORAGE_KEY);
     if (!raw) return { threads: {} };
@@ -137,8 +145,7 @@ class SqliteChatHistoryRepository implements ChatHistoryRepository {
   }
 
   async saveThread(thread: ChatThread): Promise<void> {
-    await this.database.execute("BEGIN IMMEDIATE TRANSACTION");
-    try {
+    await this.withTransaction(async () => {
       await this.database.execute(`INSERT INTO chat_threads(id, title, preview, created_at, updated_at)
         VALUES(?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET title=excluded.title, preview=excluded.preview, updated_at=excluded.updated_at`,
@@ -149,6 +156,20 @@ class SqliteChatHistoryRepository implements ChatHistoryRepository {
           VALUES(?, ?, ?, ?, ?, ?)`,
         [message.id, thread.id, message.role, message.content, message.createdAt, message.status ?? null]);
       }
+    });
+  }
+
+  async deleteThread(threadId: string): Promise<void> {
+    await this.withTransaction(async () => {
+      await this.database.execute("DELETE FROM chat_messages WHERE thread_id = ?", [threadId]);
+      await this.database.execute("DELETE FROM chat_threads WHERE id = ?", [threadId]);
+    });
+  }
+
+  private async withTransaction(action: () => Promise<void>): Promise<void> {
+    await this.database.execute("BEGIN IMMEDIATE TRANSACTION");
+    try {
+      await action();
       await this.database.execute("COMMIT");
     } catch (error) {
       await this.database.execute("ROLLBACK").catch(() => undefined);

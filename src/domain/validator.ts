@@ -82,6 +82,18 @@ export function validateSystem(system: System): ValidationResult {
   return { valid: errors.length === 0, errors };
 }
 
+const ALLOWED_SEARCH_SOURCES = new Set([
+  "local-opportunity-fixtures",
+  "live-web-sources",
+  "ai-research",
+  "arxiv",
+  "github",
+  "remote-jobs",
+  "url",
+]);
+
+const ALLOWED_BRIEF_FORMATS = new Set(["markdown", "table", "json"]);
+
 function validateNodeConfig(
   node: WorkflowNode,
   add: (code: string, message: string, entityId?: string) => void,
@@ -89,23 +101,47 @@ function validateNodeConfig(
   const config = node.config;
   switch (node.kind) {
     case "source-search":
-      if (typeof config.query !== "string" || !config.query.trim()) add("SEARCH_QUERY_REQUIRED", "Describe which opportunities to collect.", node.id);
-      if (config.source !== "local-opportunity-fixtures") add("SOURCE_NOT_ALLOWED", "This build can only read the local opportunity fixture.", node.id);
+      if (typeof config.query !== "string" || !config.query.trim()) {
+        add("SEARCH_QUERY_REQUIRED", "Describe which sources or topics to collect.", node.id);
+      }
+      if (typeof config.source !== "string" || !ALLOWED_SEARCH_SOURCES.has(config.source)) {
+        add("SOURCE_NOT_ALLOWED", "Choose a supported source provider for this search step.", node.id);
+      }
       break;
     case "normalize":
-      if (config.dedupeBy !== "id") add("NORMALIZE_CONFIG_INVALID", "Fixture listings must be deduplicated by ID.", node.id);
+      if (
+        config.dedupeBy !== undefined
+        && (typeof config.dedupeBy !== "string" || !config.dedupeBy.trim())
+      ) {
+        add("NORMALIZE_CONFIG_INVALID", "Specify a valid deduplication field such as id, url, or title.", node.id);
+      }
       break;
     case "eligibility-filter":
-      if (typeof config.minimumDeadlineDays !== "number" || config.minimumDeadlineDays < 0) {
+      if (
+        config.minimumDeadlineDays !== undefined
+        && (typeof config.minimumDeadlineDays !== "number" || Number.isNaN(config.minimumDeadlineDays) || config.minimumDeadlineDays < 0)
+      ) {
         add("FILTER_DEADLINE_INVALID", "Set a non-negative minimum deadline window.", node.id);
       }
-      if (!Array.isArray(config.acceptedLocations)) add("FILTER_LOCATION_REQUIRED", "Choose at least one accepted location.", node.id);
+      if (config.acceptedLocations !== undefined && !Array.isArray(config.acceptedLocations)) {
+        add("FILTER_LOCATION_REQUIRED", "Choose at least one accepted location.", node.id);
+      }
       break;
     case "rank":
-      if (typeof config.limit !== "number" || config.limit < 1) add("RANK_LIMIT_INVALID", "Set a positive maximum number of matches.", node.id);
+      if (
+        config.limit !== undefined
+        && (typeof config.limit !== "number" || Number.isNaN(config.limit) || config.limit < 1)
+      ) {
+        add("RANK_LIMIT_INVALID", "Set a positive maximum number of matches.", node.id);
+      }
       break;
     case "prepare-brief":
-      if (config.format !== "markdown") add("BRIEF_FORMAT_UNSUPPORTED", "The mock workflow prepares a Markdown review brief.", node.id);
+      if (
+        config.format !== undefined
+        && (typeof config.format !== "string" || !ALLOWED_BRIEF_FORMATS.has(config.format))
+      ) {
+        add("BRIEF_FORMAT_UNSUPPORTED", "Prepare-brief supports markdown, table, or json output formats.", node.id);
+      }
       break;
   }
 }

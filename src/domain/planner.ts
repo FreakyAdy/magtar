@@ -172,19 +172,28 @@ export function createWorkflowNodesFromPlan(
   indexOffset = 0,
 ): WorkflowNode[] {
   const executor = system.agents.find((agent) => agent.role === "executor")?.id;
+  const fixtureGoal = isOpportunityFixtureGoal(system.goal);
   const constraints = deriveOpportunityFixtureConstraints(system.goal);
   const defaultSkills = ["typescript", "react", "design", "research"];
   const configByKind: Record<NodeKind, WorkflowNode["config"]> = {
-    "source-search": { source: "local-opportunity-fixtures", query: system.goal, limit: 20 },
-    normalize: { dedupeBy: "id" },
-    "eligibility-filter": {
-      acceptedLocations: constraints.acceptedLocations,
-      minimumDeadlineDays: constraints.minimumDeadlineDays,
-      interests: constraints.skills,
-      types: constraints.types,
-      domains: constraints.domains,
+    "source-search": {
+      source: fixtureGoal ? "local-opportunity-fixtures" : "live-web-sources",
+      query: system.goal,
+      limit: 20,
     },
-    rank: { prioritize: constraints.skills.length ? constraints.skills : defaultSkills, limit: 10 },
+    normalize: { dedupeBy: fixtureGoal ? "id" : "url" },
+    "eligibility-filter": fixtureGoal
+      ? {
+          acceptedLocations: constraints.acceptedLocations,
+          minimumDeadlineDays: constraints.minimumDeadlineDays,
+          interests: constraints.skills,
+          types: constraints.types,
+          domains: constraints.domains,
+        }
+      : { criteria: system.goal },
+    rank: fixtureGoal
+      ? { prioritize: constraints.skills.length ? constraints.skills : defaultSkills, limit: 10 }
+      : { limit: 10 },
     "prepare-brief": { format: "markdown", includeSourceLabels: true },
   };
 
@@ -213,7 +222,7 @@ export function createWorkflowNodesFromPlan(
       inputs,
       outputs,
       permissionIds: [],
-      position: { x: column ? 330 : 40, y: 80 + Math.floor(index / 2) * 190 },
+      position: { x: column ? 430 : 40, y: 80 + Math.floor(index / 2) * 210 },
     };
   });
 }

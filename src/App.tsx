@@ -1,12 +1,16 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { ChatScreen } from "./features/chat/ChatScreen";
 import type {
+  Agent,
+  Approval,
   Artifact,
   BuildAggregate,
   BuildEvent,
   EntityId,
   JsonValue,
+  NodeKind,
+  PermissionGrant,
   Run,
   RunAggregate,
   RunEvent,
@@ -15,12 +19,34 @@ import type {
   WorkflowNode,
 } from "./domain/contracts";
 import { createEntityId } from "./domain/ids";
+import { runLiveWorkflow, type LiveSourceFetchParams, type LiveSourceFetchResult } from "./domain/live-runner";
 import { runMockWorkflow } from "./domain/orchestrator";
-import { createBuildAggregate, createDemoSystem, createWorkflowNodesFromPlan, deriveSystemName, isOpportunityFixtureGoal, streamBuildEvents } from "./domain/planner";
+import {
+  createBuildAggregate,
+  createDemoSystem,
+  createWorkflowNodesFromPlan,
+  deriveSystemName,
+  isOpportunityFixtureGoal,
+  streamBuildEvents,
+} from "./domain/planner";
 import type { WorkflowPlanStep } from "./domain/planner";
-import { OpenCodeAcpClient } from "./features/opencode/OpenCodeAcpClient";
+import { DEFAULT_OPENCODE_MODEL, OpenCodeAcpClient } from "./features/opencode/OpenCodeAcpClient";
 import { createOpenCodeChatPrompt, MAGTAR_CHAT_SYSTEM_PROMPT } from "./features/opencode/chat-prompt";
-import { createOpenCodeWorkflowPrompt, parseOpenCodeWorkflowPlan, parseOpenCodeWorkflowPlanProgress } from "./features/opencode/workflow-plan";
+import {
+  analyzeRunForImprovements,
+  applyWorkflowEditProposal,
+  proposeWorkflowEditWithAi,
+  type RunImprovementSuggestion,
+} from "./features/opencode/workflow-modifier";
+import {
+  createOpenCodeGeneralWorkflowPrompt,
+  createOpenCodeWorkflowPrompt,
+  parseOpenCodeWorkflowPlan,
+  parseOpenCodeWorkflowPlanProgress,
+  parseWorkflowJsonInput,
+  serializeSystemToJson,
+  type ParsedWorkflowJson,
+} from "./features/opencode/workflow-plan";
 import type { ChatMessage, ChatThread, OpenBuildRequest } from "./features/chat/chat-history";
 import { getChatThreadTitle } from "./features/chat/chat-history";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
@@ -28,22 +54,33 @@ import {
   DEFAULT_PROVIDER_PREFERENCES,
   completeOpenAICompatible,
   isApiKeyConfigured,
+  isCredentialStoreAvailable,
+  isLoopbackEndpoint,
   loadProviderPreferences,
   removeApiKey,
   saveProviderPreferences,
   storeApiKey,
   testOpenAICompatible,
   validateEndpoint,
-  isLoopbackEndpoint,
   type OpenAICompatibleSettings,
   type ProviderChoice,
 } from "./features/settings/provider-settings";
-import { generateCompatibleWorkflowPlan } from "./features/settings/openai-compatible-planner";
-import { moveSystemNode, patchSystemNode, reduceBuildEvent } from "./domain/reducer";
+import {
+  addSystemNode,
+  connectSystemNodes,
+  disconnectSystemNodes,
+  moveSystemNode,
+  patchSystemNode,
+  reduceBuildEvent,
+  removeSystemNode,
+  updateSystemAgents,
+} from "./domain/reducer";
 import { suggestNodeEdit } from "./domain/suggestions";
 import { validateSystem } from "./domain/validator";
 import { createRepositories, type Repositories } from "./persistence/repositories";
 import { createChatHistoryRepository, type ChatHistoryRepository } from "./persistence/chat-history";
+import { createScheduleRepository, type ScheduleRepository } from "./persistence/schedules";
+import { SchedulePanel } from "./features/schedules/SchedulePanel";
 import { AppShell, type AppSection } from "./shell/AppShell";
 import "./app.css";
 
@@ -56,6 +93,7 @@ export default function App() {
   const [chatHistoryOpen, setChatHistoryOpen] = useState(false);
   const [repositories, setRepositories] = useState<Repositories | null>(null);
   const [chatRepository, setChatRepository] = useState<ChatHistoryRepository | null>(null);
+  const [scheduleRepository, setScheduleRepository] = useState<ScheduleRepository | null>(null);
   const [chatThreads, setChatThreads] = useState<ChatThread[]>([]);
   const [activeChatThreadId, setActiveChatThreadId] = useState<string | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
@@ -64,9 +102,15 @@ export default function App() {
   const [build, setBuild] = useState<BuildAggregate | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [activeSystemVersion, setActiveSystemVersion] = useState<SystemVersion | null>(null);
+  const [versions, setVersions] = useState<SystemVersion[]>([]);
   const [selectedNodeId, setSelectedNodeId] = useState<EntityId | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
   const [selectedRun, setSelectedRun] = useState<RunAggregate>();
+  const [pendingApproval, setPendingApproval] = useState<Approval | null>(null);
+  const [approvedActionDigests, setApprovedActionDigests] = useState<string[]>([]);
+  const [executionMode, setExecutionMode] = useState<"live" | "fixture">(() => (import.meta.hot || import.meta.env.DEV ? "live" : "fixture"));
+  const [runImprovements, setRunImprovements] = useState<RunImprovementSuggestion[]>([]);
+  const [analyzingImprovements, setAnalyzingImprovements] = useState(false);
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
   const [providerConnected, setProviderConnected] = useState(false);
@@ -74,13 +118,29 @@ export default function App() {
   const [providerBusy, setProviderBusy] = useState(false);
   const [providerLabel, setProviderLabel] = useState("Big Pickle");
   const [providerNotice, setProviderNotice] = useState("");
+  const [openCodeModels, setOpenCodeModels] = useState<string[]>([DEFAULT_OPENCODE_MODEL]);
   const [providerPreferences, setProviderPreferences] = useState(DEFAULT_PROVIDER_PREFERENCES);
   const [apiKeyConfigured, setApiKeyConfigured] = useState(false);
   const [desktopCredentialStore, setDesktopCredentialStore] = useState(false);
   const [booting, setBooting] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+
   const buildRef = useRef<BuildAggregate | null>(null);
   const openCodeRef = useRef<OpenCodeAcpClient | null>(null);
+  const runAbortRef = useRef<AbortController | null>(null);
+  const activeRunIdRef = useRef<string | null>(null);
+  const buildCancelledRef = useRef(false);
+  const inFlightScheduleIdsRef = useRef<Set<string>>(new Set());
+  const sectionRef = useRef<AppSection>("chat");
+  const runningRef = useRef(false);
+
+  useEffect(() => {
+    sectionRef.current = section;
+  }, [section]);
+
+  useEffect(() => {
+    runningRef.current = running;
+  }, [running]);
 
   const assignBuild = (next: BuildAggregate | null) => {
     buildRef.current = next;
@@ -92,20 +152,27 @@ export default function App() {
     void (async () => {
       try {
         const opened = await getRepositories();
-        const openedChat = await createChatHistoryRepository();
+        const [openedChat, openedSchedules] = await Promise.all([
+          createChatHistoryRepository(),
+          createScheduleRepository({ systems: opened.systemRepository }),
+        ]);
         const [saved, history] = await Promise.all([
           opened.systemRepository.listSystems(),
           openedChat.listThreads(),
         ]);
-        const apiKeySaved = await isApiKeyConfigured().catch(() => false);
+        const [apiKeySaved, credentialAvailable] = await Promise.all([
+          isApiKeyConfigured().catch(() => false),
+          isCredentialStoreAvailable().catch(() => isTauri()),
+        ]);
         if (!active) return;
         setRepositories(opened);
+        setScheduleRepository(openedSchedules);
         setSystems(saved);
         setChatRepository(openedChat);
         setChatThreads(history);
         setProviderPreferences(loadProviderPreferences());
         setApiKeyConfigured(apiKeySaved);
-        setDesktopCredentialStore(isTauri());
+        setDesktopCredentialStore(credentialAvailable);
       } catch (error) {
         if (active) setErrorMessage(`Local workspace could not open: ${errorText(error)}`);
       } finally {
@@ -118,24 +185,87 @@ export default function App() {
   }, []);
 
   useEffect(() => () => {
+    runAbortRef.current?.abort();
     void openCodeRef.current?.disconnect();
     openCodeRef.current = null;
   }, []);
 
+  const refreshSystems = useCallback(async (repos = repositories) => {
+    if (!repos) return;
+    try {
+      setSystems(await repos.systemRepository.listSystems());
+    } catch (error) {
+      setErrorMessage(`Saved systems could not be refreshed: ${errorText(error)}`);
+    }
+  }, [repositories]);
+
+  const refreshVersions = useCallback(async (systemId = buildRef.current?.system.id, repos = repositories) => {
+    if (!repos || !systemId) {
+      setVersions([]);
+      return;
+    }
+    try {
+      setVersions(await repos.systemRepository.listVersions(systemId));
+    } catch {
+      setVersions([]);
+    }
+  }, [repositories]);
+
+  const refreshRuns = useCallback(async (
+    systemId = buildRef.current?.system.id,
+    repos = repositories,
+    systemsList = systems,
+  ) => {
+    if (!repos) return;
+    try {
+      let nextRuns: Run[];
+      if (systemId) {
+        nextRuns = await repos.runRepository.listRuns(systemId);
+      } else {
+        const lists = await Promise.all(systemsList.map((item) => repos.runRepository.listRuns(item.id)));
+        nextRuns = lists.flat().sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+      }
+      setRuns(nextRuns);
+      if (nextRuns.length === 0) {
+        setSelectedRun(undefined);
+      } else {
+        setSelectedRun((current) => (current && nextRuns.some((item) => item.id === current.run.id) ? current : undefined));
+        const newest = nextRuns[0];
+        if (newest) {
+          const aggregate = await repos.runRepository.loadRun(newest.id);
+          if (aggregate) {
+            setSelectedRun((current) => current ?? aggregate);
+          }
+        }
+      }
+    } catch (error) {
+      setErrorMessage(`Activity history could not be refreshed: ${errorText(error)}`);
+    }
+  }, [repositories, systems]);
+
   const handleConnectOpenCode = async () => {
     if (providerBusy || providerConnected) return;
     setProviderBusy(true);
-    setProviderLabel("CONNECTING OPENCODE ACP…");
+    setProviderLabel("Connecting…");
     setProviderNotice("");
+    const preferredModel = providerPreferences.openCodeModel?.trim() || DEFAULT_OPENCODE_MODEL;
     let client: OpenCodeAcpClient;
     client = new OpenCodeAcpClient({
-      onToolBlocked: () => setProviderNotice("OpenCode tool requests are blocked in Magtar's planning session."),
+      preferredModel,
+      onToolBlocked: () => {
+        const notice = "OpenCode tool requests are blocked in Magtar's planning session.";
+        setProviderNotice(notice);
+      },
       onExit: (message) => {
         if (openCodeRef.current !== client) return;
         openCodeRef.current = null;
         setProviderConnected(false);
         setProviderLabel("Big Pickle");
-        setProviderNotice(`OpenCode ACP stopped: ${message}`);
+        const exitNotice = `OpenCode ACP stopped: ${message}`;
+        setProviderNotice(exitNotice);
+        if (sectionRef.current !== "settings") {
+          setErrorMessage(exitNotice);
+        }
       },
     });
     try {
@@ -144,7 +274,8 @@ export default function App() {
       setProviderConnected(true);
       setOpenCodeManuallyDisconnected(false);
       setProviderLabel(info.modelLabel);
-      setProviderNotice(`Connected in ${info.modeLabel}. OpenCode uses its selected model; Magtar runs only local fixtures.`);
+      setOpenCodeModels(info.availableModels.length ? info.availableModels : [info.modelId]);
+      setProviderNotice(`Connected in ${info.modeLabel}. Magtar runs local sample fixtures only unless adapters are approved.`);
     } catch (error) {
       setProviderConnected(false);
       setProviderLabel("Big Pickle");
@@ -171,13 +302,113 @@ export default function App() {
     }
   };
 
+  const handleChangeOpenCodeModel = (model: string) => {
+    const normalized = model.trim() || DEFAULT_OPENCODE_MODEL;
+    openCodeRef.current?.setPreferredModel(normalized);
+    const nextPreferences = { ...providerPreferences, openCodeModel: normalized };
+    saveProviderPreferences(nextPreferences);
+    setProviderPreferences(nextPreferences);
+    if (providerConnected) {
+      setProviderLabel(normalized);
+    }
+  };
+
+  const runProviderCompletion = useCallback(async (prompt: string, systemPrompt?: string): Promise<string> => {
+    setProviderBusy(true);
+    try {
+      if (providerPreferences.selectedProvider === "opencode-acp") {
+        const openCode = await ensureOpenCodeConnected();
+        await openCode.resetSession();
+        const combined = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
+        return await openCode.prompt(combined);
+      }
+      const messages = systemPrompt
+        ? [{ role: "system" as const, content: systemPrompt }, { role: "user" as const, content: prompt }]
+        : [{ role: "user" as const, content: prompt }];
+      return await completeOpenAICompatible(providerPreferences.openaiCompatible, messages);
+    } finally {
+      setProviderBusy(false);
+    }
+  }, [providerPreferences]);
+
+  const fetchLiveSources = useCallback(async (params: LiveSourceFetchParams): Promise<LiveSourceFetchResult> => {
+    if (!import.meta.hot && !import.meta.env.DEV) {
+      throw new Error("Live public source fetching requires Magtar's local dev runtime or desktop shell. Switch execution mode to Sample data for offline fixtures.");
+    }
+    const mapSourceType = (raw?: string): string => {
+      switch (raw) {
+        case "arxiv":
+        case "ai-research":
+          return "papers";
+        case "github":
+          return "repos";
+        case "remote-jobs":
+          return "opportunities";
+        case "url":
+          return "url";
+        case "opportunities":
+        case "papers":
+        case "repos":
+        case "news":
+        case "auto":
+          return raw;
+        default:
+          return "auto";
+      }
+    };
+    const response = await fetch("/__magtar/fetch-sources", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: params.query,
+        sourceType: mapSourceType(params.sourceType),
+        url: params.url,
+        limit: params.limit,
+      }),
+    });
+    const payload = await response.json().catch(() => ({})) as {
+      error?: string;
+      fetchedAt?: string;
+      warnings?: string[];
+      items?: Array<{
+        id?: string;
+        title?: string;
+        summary?: string;
+        url?: string;
+        sourceName?: string;
+        publishedAt?: string;
+        tags?: string[];
+        location?: string;
+      }>;
+    };
+    if (!response.ok) {
+      throw new Error(payload.error || `Source fetch failed with HTTP ${response.status}.`);
+    }
+    return {
+      fetchedAt: payload.fetchedAt || new Date().toISOString(),
+      warnings: Array.isArray(payload.warnings) ? payload.warnings : [],
+      items: (payload.items ?? []).map((item, index) => ({
+        id: item.id || `live-${index + 1}`,
+        title: item.title || "Untitled result",
+        url: item.url || "",
+        summary: item.summary,
+        sourceLabel: item.sourceName || "Web source",
+        publishedAt: item.publishedAt,
+        tags: item.tags,
+        location: item.location,
+      })),
+    };
+  }, []);
+
   const ensureOpenCodeConnected = async (): Promise<OpenCodeAcpClient> => {
     if (!openCodeRef.current) {
-      if (openCodeManuallyDisconnected) throw new Error("OpenCode ACP is disconnected. Reconnect Big Pickle in Settings before sending this request.");
+      if (openCodeManuallyDisconnected) {
+        throw new Error("OpenCode ACP is disconnected. Reconnect it in Settings before sending this request.");
+      }
       await handleConnectOpenCode();
     }
     const client = openCodeRef.current;
-    if (!client) throw new Error("OpenCode ACP is not connected. Open Settings to connect Big Pickle.");
+    if (!client) throw new Error("OpenCode ACP is not connected. Open Settings to connect.");
     return client;
   };
 
@@ -191,6 +422,19 @@ export default function App() {
     setActiveChatThreadId(threadId);
     setChatHistoryOpen(false);
     setSection("chat");
+  };
+
+  const handleDeleteChat = async (threadId: string) => {
+    if (!chatRepository) return;
+    try {
+      await chatRepository.deleteThread(threadId);
+      setChatThreads((current) => current.filter((thread) => thread.id !== threadId));
+      if (activeChatThreadId === threadId) {
+        setActiveChatThreadId(null);
+      }
+    } catch (error) {
+      setErrorMessage(`Chat could not be deleted: ${errorText(error)}`);
+    }
   };
 
   const handleChatSubmit = async (prompt: string, requestedThreadId: string | null) => {
@@ -207,13 +451,13 @@ export default function App() {
     const initialThread: ChatThread = existing
       ? { ...existing, updatedAt: now, preview: prompt, messages: [...existing.messages, userMessage] }
       : {
-          id: createEntityId("chat"),
-          title: getChatThreadTitle(prompt),
-          preview: prompt,
-          createdAt: now,
-          updatedAt: now,
-          messages: [userMessage],
-        };
+        id: createEntityId("chat"),
+        title: getChatThreadTitle(prompt),
+        preview: prompt,
+        createdAt: now,
+        updatedAt: now,
+        messages: [userMessage],
+      };
     setActiveChatThreadId(initialThread.id);
     setChatBusy(true);
     setErrorMessage("");
@@ -241,10 +485,7 @@ export default function App() {
           response = await completeOpenAICompatible(
             providerPreferences.openaiCompatible,
             [
-              {
-                role: "system",
-                content: MAGTAR_CHAT_SYSTEM_PROMPT,
-              },
+              { role: "system", content: MAGTAR_CHAT_SYSTEM_PROMPT },
               ...initialThread.messages
                 .filter((message) => message.status !== "error")
                 .slice(-24)
@@ -274,6 +515,7 @@ export default function App() {
         }
         return;
       }
+
       const assistantMessage: ChatMessage = {
         id: createEntityId("message"),
         role: "assistant",
@@ -302,11 +544,18 @@ export default function App() {
   const handleSelectProvider = async (provider: ProviderChoice) => {
     if (provider === "opencode-acp" && !providerConnected) await handleConnectOpenCode();
     if (provider === "openai-compatible") {
-      const endpoint = validateEndpoint(providerPreferences.openaiCompatible.endpoint);
-      if (!providerPreferences.openaiCompatible.model.trim()) throw new Error("Set a model name before selecting this provider.");
+      const latestPrefs = loadProviderPreferences();
+      const endpoint = validateEndpoint(latestPrefs.openaiCompatible.endpoint);
+      if (!latestPrefs.openaiCompatible.model.trim()) {
+        throw new Error("Set a model name before selecting this provider.");
+      }
       if (new URL(endpoint).protocol === "https:" && !isLoopbackEndpoint(endpoint) && !apiKeyConfigured) {
         throw new Error("Save an API key in the desktop credential store before selecting a remote endpoint.");
       }
+      const nextPreferences = { ...latestPrefs, selectedProvider: provider };
+      saveProviderPreferences(nextPreferences);
+      setProviderPreferences(nextPreferences);
+      return;
     }
     const nextPreferences = { ...providerPreferences, selectedProvider: provider };
     saveProviderPreferences(nextPreferences);
@@ -320,44 +569,32 @@ export default function App() {
     setProviderPreferences(nextPreferences);
   };
 
-  const handleOpenBuildFromChat = (request: OpenBuildRequest) => {
-    setChatHistoryOpen(false);
-    setActiveChatThreadId(request.threadId);
-    startDraft(request.prompt, request.messages);
-  };
-
-  const refreshSystems = async (repos = repositories) => {
-    if (!repos) return;
-    try {
-      setSystems(await repos.systemRepository.listSystems());
-    } catch (error) {
-      setErrorMessage(`Saved systems could not be refreshed: ${errorText(error)}`);
-    }
-  };
-
-  const refreshRuns = async (systemId = buildRef.current?.system.id, repos = repositories) => {
-    if (!repos || !systemId) {
-      setRuns([]);
-      return;
-    }
-    try {
-      setRuns(await repos.runRepository.listRuns(systemId));
-    } catch (error) {
-      setErrorMessage(`Activity history could not be refreshed: ${errorText(error)}`);
-    }
-  };
-
   const startDraft = (goal: string, chatContext: ChatMessage[] = []) => {
     const system = createDemoSystem(goal);
     assignBuild(createBuildAggregate(system));
     setBuildChatContext(chatContext);
     setHasUnsavedChanges(true);
     setActiveSystemVersion(null);
+    setVersions([]);
     setSelectedNodeId(null);
     setSelectedRun(undefined);
+    setPendingApproval(null);
+    setApprovedActionDigests([]);
     setRuns([]);
     setErrorMessage("");
     setSection("build");
+  };
+
+  const handleOpenBuildFromChat = (request: OpenBuildRequest) => {
+    if (running || buildRef.current?.status === "building") {
+      setErrorMessage("Pause the active build or cancel the running workflow before starting another draft.");
+      setSection("build");
+      return;
+    }
+    setChatHistoryOpen(false);
+    setActiveChatThreadId(request.threadId);
+    startDraft(request.prompt, request.messages);
+    void handleGenerate(request.prompt, request.messages);
   };
 
   const handleSectionChange = (nextSection: AppSection) => {
@@ -378,21 +615,32 @@ export default function App() {
   const handleSelectSystem = async (systemId: string) => {
     setChatHistoryOpen(false);
     if (!repositories) return;
+    if (running || buildRef.current?.status === "building") {
+      setErrorMessage("Pause the active build or cancel the running workflow before switching systems.");
+      return;
+    }
     try {
       const savedSystem = await repositories.systemRepository.getSystem(systemId);
       if (!savedSystem) return;
       const aggregate = createBuildAggregate(savedSystem);
       assignBuild({ ...aggregate, status: savedSystem.status === "ready" ? "ready" : "draft" });
+      setBuildChatContext([]);
       setSelectedNodeId(null);
       setHasUnsavedChanges(false);
-      const version = await repositories.systemRepository.loadVersion(savedSystem.id, savedSystem.version);
+      setPendingApproval(null);
+      setApprovedActionDigests([]);
+      const [version, systemVersions, savedRuns] = await Promise.all([
+        repositories.systemRepository.loadVersion(savedSystem.id, savedSystem.version),
+        repositories.systemRepository.listVersions(savedSystem.id),
+        repositories.runRepository.listRuns(savedSystem.id),
+      ]);
       setActiveSystemVersion(version ?? {
         systemId: savedSystem.id,
         version: savedSystem.version,
         savedAt: savedSystem.updatedAt,
         snapshot: savedSystem,
       });
-      const savedRuns = await repositories.runRepository.listRuns(savedSystem.id);
+      setVersions(systemVersions);
       setRuns(savedRuns);
       setSelectedRun(savedRuns[0] ? await repositories.runRepository.loadRun(savedRuns[0].id) : undefined);
       setErrorMessage("");
@@ -402,40 +650,114 @@ export default function App() {
     }
   };
 
-  const handleGenerate = async (goal: string) => {
-    const current = buildRef.current;
-    if (!isOpportunityFixtureGoal(goal)) {
-      const baseSystem = current?.system ?? createDemoSystem(goal);
-      const system: System = {
-        ...baseSystem,
-        name: deriveSystemName(goal),
-        goal: goal.trim(),
-        status: "failed",
-        updatedAt: new Date().toISOString(),
-        permissions: [],
-        workflow: {
-          ...baseSystem.workflow,
-          status: "failed",
-          nodes: [],
-          connections: [],
-        },
-      };
-      const message = "This test build can run internship, hackathon, or fellowship opportunity discovery using bundled sample data. It cannot execute other system types yet.";
-      assignBuild({
-        id: current?.id ?? createEntityId("build"),
-        systemId: system.id,
-        status: "failed",
-        lastSequence: current?.lastSequence ?? 0,
-        appliedEventIds: current?.appliedEventIds ?? [],
-        system,
-        error: { code: "UNSUPPORTED_FIXTURE_SCOPE", message, retryable: false, entityId: system.workflow.id },
+  const streamParsedPlanToCanvas = async (
+    building: BuildAggregate,
+    parsed: ParsedWorkflowJson,
+    summaryText: string,
+  ) => {
+    const stepNodes = createWorkflowNodesFromPlan(building.system, parsed.steps, createEntityId, 0)
+      .map((node, index) => {
+        const customConfig = parsed.steps[index]?.config;
+        return customConfig ? { ...node, config: { ...node.config, ...customConfig } } : node;
       });
-      setHasUnsavedChanges(false);
-      setActiveSystemVersion(null);
-      setSelectedNodeId(null);
-      setErrorMessage("");
-      return;
+
+    const permissionGrants: PermissionGrant[] = (parsed.permissions ?? []).map((item) => {
+      const targetNode = typeof item.stepIndex === "number" ? stepNodes[item.stepIndex] : stepNodes.at(-1);
+      const grant: PermissionGrant = {
+        id: createEntityId("permission"),
+        systemId: building.system.id,
+        nodeId: targetNode?.id,
+        capabilityId: item.capabilityId,
+        resourceScope: item.resourceScope,
+        operation: item.operation,
+        purpose: item.purpose,
+        state: "requested",
+      };
+      if (targetNode) {
+        targetNode.permissionIds = [...targetNode.permissionIds, grant.id];
+      }
+      return grant;
+    });
+
+    const emit = (event: BuildEvent) => {
+      const latest = buildRef.current;
+      if (!latest || latest.id !== building.id || latest.status !== "building") return;
+      assignBuild(reduceBuildEvent(latest, event));
+    };
+
+    const initial = buildRef.current ?? building;
+    if (!initial.plan) {
+      emit(createBuildEvent(initial, "plan.created", {
+        goal: building.system.goal,
+        summary: summaryText,
+        components: stepNodes.map(({ id, kind, title, purpose }) => ({ id, kind, title, purpose })),
+      }));
     }
+
+    for (let index = 0; index < stepNodes.length; index += 1) {
+      if (buildCancelledRef.current) return;
+      const node = stepNodes[index];
+      const beforePropose = buildRef.current;
+      if (!beforePropose || beforePropose.id !== building.id || beforePropose.status !== "building") return;
+      emit(createBuildEvent(beforePropose, "component.proposed", { node: { ...node, status: "proposed" } }));
+      await delay(90);
+      if (buildCancelledRef.current) return;
+
+      const beforeCreate = buildRef.current;
+      if (!beforeCreate || beforeCreate.id !== building.id || beforeCreate.status !== "building") return;
+      emit(createBuildEvent(beforeCreate, "component.created", { node: { ...node, status: "building" } }));
+
+      if (index > 0) {
+        const source = stepNodes[index - 1];
+        const connection = {
+          id: createEntityId("connection"),
+          sourceNodeId: source.id,
+          sourcePortId: source.outputs[0].id,
+          targetNodeId: node.id,
+          targetPortId: node.inputs[0].id,
+          label: index === stepNodes.length - 1 ? "ranked matches" : "records",
+        };
+        const beforeConnect = buildRef.current;
+        if (beforeConnect?.id === building.id && beforeConnect.status === "building") {
+          emit(createBuildEvent(beforeConnect, "connection.created", { connection }));
+        }
+      }
+      await delay(70);
+    }
+
+    for (const permission of permissionGrants) {
+      if (buildCancelledRef.current) return;
+      const latest = buildRef.current;
+      if (!latest || latest.id !== building.id || latest.status !== "building") return;
+      emit(createBuildEvent(latest, "permission.required", { permission }));
+    }
+
+    if (buildCancelledRef.current) return;
+    const finalState = buildRef.current;
+    if (!finalState || finalState.id !== building.id || finalState.status !== "building") return;
+    const validation = validateSystem(finalState.system);
+    if (!validation.valid) throw new Error(validation.errors[0]?.message ?? "The generated workflow did not validate.");
+    emit(createBuildEvent(finalState, "build.completed", {
+      summary: summaryText,
+      validation: { valid: true, errors: [] },
+    }));
+  };
+
+  const handlePauseBuild = () => {
+    const current = buildRef.current;
+    if (!current || current.status !== "building") return;
+    buildCancelledRef.current = true;
+    void openCodeRef.current?.cancelPrompt();
+    const paused = reduceBuildEvent(current, createBuildEvent(current, "build.paused", {
+      reason: "Paused by user. Review or edit the partial graph below.",
+    }));
+    assignBuild(paused);
+    setProviderBusy(false);
+    setHasUnsavedChanges(true);
+  };
+
+  const handleGenerate = async (goal: string, overrideContext?: ChatMessage[]) => {
+    const current = buildRef.current;
     const baseSystem = current?.system ?? createDemoSystem(goal);
     const system: System = {
       ...baseSystem,
@@ -443,6 +765,7 @@ export default function App() {
       goal: goal.trim(),
       status: "draft",
       updatedAt: new Date().toISOString(),
+      permissions: [],
       workflow: {
         ...baseSystem.workflow,
         status: "draft",
@@ -456,111 +779,157 @@ export default function App() {
       status: "building",
       system: { ...fresh.system, status: "draft", workflow: { ...fresh.system.workflow, status: "building" } },
     };
+    buildCancelledRef.current = false;
     assignBuild(building);
     setHasUnsavedChanges(true);
     setSelectedNodeId(null);
+    setPendingApproval(null);
+    setApprovedActionDigests([]);
     setErrorMessage("");
+
+    const fixtureCompatible = isOpportunityFixtureGoal(goal);
+    const context = (overrideContext ?? buildChatContext)
+      .filter((message) => message.status !== "error")
+      .slice(-12)
+      .map(({ role, content }) => ({ role, content }));
 
     try {
       setProviderBusy(true);
-      const context = buildChatContext
-        .filter((message) => message.status !== "error")
-        .slice(-12)
-        .map(({ role, content }) => ({ role, content }));
       if (providerPreferences.selectedProvider === "opencode-acp") {
         const openCode = await ensureOpenCodeConnected();
+        if (buildCancelledRef.current) return;
         await openCode.resetSession();
-        let streamedText = "";
-        let processedStepCount = 0;
-        const plannedNodes: WorkflowNode[] = [];
-        let progressQueue = Promise.resolve();
-        const emit = (event: BuildEvent) => {
+        if (buildCancelledRef.current) return;
+
+        if (fixtureCompatible) {
+          let streamedText = "";
+          let processedStepCount = 0;
+          const plannedNodes: WorkflowNode[] = [];
+          let progressQueue = Promise.resolve();
+          const emit = (event: BuildEvent) => {
+            const latest = buildRef.current;
+            if (!latest || latest.id !== building.id || latest.status !== "building" || buildCancelledRef.current) return;
+            assignBuild(reduceBuildEvent(latest, event));
+          };
+          const scheduleSteps = (steps: WorkflowPlanStep[]) => {
+            for (const step of steps.slice(processedStepCount)) {
+              const index = processedStepCount++;
+              progressQueue = progressQueue.then(async () => {
+                if (buildCancelledRef.current) return;
+                const node = createWorkflowNodesFromPlan(building.system, [step], createEntityId, index)[0];
+                const latest = buildRef.current;
+                if (!latest || latest.id !== building.id || latest.status !== "building") return;
+                emit(createBuildEvent(latest, "component.proposed", { node: { ...node, status: "proposed" } }));
+                await delay(100);
+                if (buildCancelledRef.current) return;
+                const afterProposal = buildRef.current;
+                if (!afterProposal || afterProposal.id !== building.id || afterProposal.status !== "building") return;
+                emit(createBuildEvent(afterProposal, "component.created", { node: { ...node, status: "building" } }));
+                plannedNodes[index] = node;
+                if (index > 0) {
+                  const source = plannedNodes[index - 1];
+                  const connection = {
+                    id: createEntityId("connection"),
+                    sourceNodeId: source.id,
+                    sourcePortId: source.outputs[0].id,
+                    targetNodeId: node.id,
+                    targetPortId: node.inputs[0].id,
+                    label: index === 4 ? "ranked matches" : "opportunity records",
+                  };
+                  const afterCreation = buildRef.current;
+                  if (afterCreation?.id === building.id && afterCreation.status === "building") {
+                    emit(createBuildEvent(afterCreation, "connection.created", { connection }));
+                  }
+                }
+                await delay(80);
+              });
+            }
+          };
+
+          const initial = buildRef.current ?? building;
+          emit(createBuildEvent(initial, "plan.created", {
+            goal,
+            summary: "Drafting workflow for local sample opportunity data.",
+            components: [],
+          }));
+
+          let response: string;
+          try {
+            response = await openCode.prompt(createOpenCodeWorkflowPrompt(goal, context), (chunk) => {
+              streamedText += chunk;
+              scheduleSteps(parseOpenCodeWorkflowPlanProgress(streamedText));
+            });
+          } catch (error) {
+            await progressQueue.catch(() => undefined);
+            if (buildCancelledRef.current) return;
+            throw error;
+          }
+
+          if (buildCancelledRef.current) return;
+          let finalSteps: WorkflowPlanStep[];
+          try {
+            finalSteps = parseOpenCodeWorkflowPlan(response);
+          } catch (error) {
+            await progressQueue.catch(() => undefined);
+            throw error;
+          }
+          scheduleSteps(finalSteps);
+          await progressQueue;
+          if (buildCancelledRef.current) return;
           const latest = buildRef.current;
           if (!latest || latest.id !== building.id || latest.status !== "building") return;
-          assignBuild(reduceBuildEvent(latest, event));
-        };
-        const scheduleSteps = (steps: WorkflowPlanStep[]) => {
-          for (const step of steps.slice(processedStepCount)) {
-            const index = processedStepCount++;
-            progressQueue = progressQueue.then(async () => {
-              const node = createWorkflowNodesFromPlan(building.system, [step], createEntityId, index)[0];
-              const latest = buildRef.current;
-              if (!latest || latest.id !== building.id || latest.status !== "building") return;
-              emit(createBuildEvent(latest, "component.proposed", { node: { ...node, status: "proposed" } }));
-              await delay(110);
-              const afterProposal = buildRef.current;
-              if (!afterProposal || afterProposal.id !== building.id || afterProposal.status !== "building") return;
-              emit(createBuildEvent(afterProposal, "component.created", { node: { ...node, status: "building" } }));
-              plannedNodes[index] = node;
-              if (index > 0) {
-                const source = plannedNodes[index - 1];
-                const connection = {
-                  id: createEntityId("connection"),
-                  sourceNodeId: source.id,
-                  sourcePortId: source.outputs[0].id,
-                  targetNodeId: node.id,
-                  targetPortId: node.inputs[0].id,
-                  label: index === 4 ? "ranked matches" : "opportunity records",
-                };
-                const afterCreation = buildRef.current;
-                if (afterCreation?.id === building.id && afterCreation.status === "building") {
-                  emit(createBuildEvent(afterCreation, "connection.created", { connection }));
-                }
-              }
-              await delay(90);
-            });
-          }
-        };
-
-        const initial = buildRef.current ?? building;
-        emit(createBuildEvent(initial, "plan.created", {
-          goal,
-          summary: "Big Pickle is drafting a workflow for the bundled opportunity sample data.",
-          components: [],
-        }));
-
-        let response: string;
-        try {
-          response = await openCode.prompt(createOpenCodeWorkflowPrompt(goal, context), (chunk) => {
-            streamedText += chunk;
-            scheduleSteps(parseOpenCodeWorkflowPlanProgress(streamedText));
-          });
-        } catch (error) {
-          await progressQueue.catch(() => undefined);
-          throw error;
+          const validation = validateSystem(latest.system);
+          if (!validation.valid) throw new Error(validation.errors[0]?.message ?? "The generated graph did not validate.");
+          emit(createBuildEvent(latest, "build.completed", {
+            summary: "Completed the opportunity workflow graph.",
+            validation: { valid: true, errors: [] },
+          }));
+        } else {
+          const response = await openCode.prompt(createOpenCodeGeneralWorkflowPrompt(goal, context));
+          if (buildCancelledRef.current) return;
+          const parsed = parseWorkflowJsonInput(response);
+          await streamParsedPlanToCanvas(
+            building,
+            parsed,
+            "Drafted visual workflow JSON. External tool adapters are required before this workflow can execute.",
+          );
         }
-
-        let finalSteps: WorkflowPlanStep[];
-        try {
-          finalSteps = parseOpenCodeWorkflowPlan(response);
-        } catch (error) {
-          await progressQueue.catch(() => undefined);
-          throw error;
-        }
-        scheduleSteps(finalSteps);
-        await progressQueue;
-        const latest = buildRef.current;
-        if (!latest || latest.id !== building.id || latest.status !== "building") return;
-        const validation = validateSystem(latest.system);
-        if (!validation.valid) throw new Error(validation.errors[0]?.message ?? "The generated graph did not validate.");
-        emit(createBuildEvent(latest, "build.completed", {
-          summary: "Big Pickle completed the fixture-compatible workflow graph.",
-          validation: { valid: true, errors: [] },
-        }));
       } else {
-        const steps = await generateCompatibleWorkflowPlan(providerPreferences.openaiCompatible, goal, context);
-        const planNodes = createWorkflowNodesFromPlan(building.system, steps);
-        setProviderBusy(false);
-        for await (const event of streamBuildEvents(building.system, building.id, { nodes: planNodes, intervalMs: 150 })) {
-          const latest = buildRef.current;
-          if (!latest || latest.id !== building.id) break;
-          assignBuild(reduceBuildEvent(latest, event));
+        const prompt = fixtureCompatible
+          ? createOpenCodeWorkflowPrompt(goal, context)
+          : createOpenCodeGeneralWorkflowPrompt(goal, context);
+        const response = await completeOpenAICompatible(
+          providerPreferences.openaiCompatible,
+          [{ role: "user", content: prompt }],
+          { jsonMode: true },
+        );
+        if (buildCancelledRef.current) return;
+        const parsed = parseWorkflowJsonInput(response);
+        if (fixtureCompatible && !parsed.permissions?.length) {
+          const planNodes = createWorkflowNodesFromPlan(building.system, parsed.steps);
+          setProviderBusy(false);
+          for await (const event of streamBuildEvents(building.system, building.id, { nodes: planNodes, intervalMs: 120 })) {
+            if (buildCancelledRef.current) break;
+            const latest = buildRef.current;
+            if (!latest || latest.id !== building.id || latest.status !== "building") break;
+            assignBuild(reduceBuildEvent(latest, event));
+          }
+        } else {
+          await streamParsedPlanToCanvas(
+            building,
+            parsed,
+            fixtureCompatible
+              ? "Completed the opportunity workflow graph."
+              : "Drafted visual workflow JSON. External tool adapters are required before this workflow can execute.",
+          );
         }
       }
-      setProviderBusy(false);
-      if (buildRef.current?.id !== building.id) return;
-      setHasUnsavedChanges(true);
+
+      if (buildRef.current?.id === building.id) {
+        setHasUnsavedChanges(true);
+      }
     } catch (error) {
+      if (buildCancelledRef.current) return;
       const latest = buildRef.current;
       if (latest && latest.status === "building") {
         const failure: BuildEvent = {
@@ -589,6 +958,47 @@ export default function App() {
     }
   };
 
+  const handleImportJson = async (rawJson: string) => {
+    if (running || buildRef.current?.status === "building") {
+      throw new Error("Pause the active build or cancel the running workflow before importing JSON.");
+    }
+    const parsed = parseWorkflowJsonInput(rawJson);
+    const goal = parsed.goal ?? buildRef.current?.system.goal ?? "Imported workflow";
+    const baseSystem = createDemoSystem(goal);
+    const system: System = {
+      ...baseSystem,
+      name: parsed.name ?? deriveSystemName(goal),
+      goal,
+      status: "draft",
+      workflow: {
+        ...baseSystem.workflow,
+        status: "draft",
+        nodes: [],
+        connections: [],
+      },
+    };
+    const fresh = createBuildAggregate(system, createEntityId("build"));
+    const building: BuildAggregate = {
+      ...fresh,
+      status: "building",
+      system: { ...fresh.system, status: "draft", workflow: { ...fresh.system.workflow, status: "building" } },
+    };
+    buildCancelledRef.current = false;
+    assignBuild(building);
+    setHasUnsavedChanges(true);
+    setSelectedNodeId(null);
+    setPendingApproval(null);
+    setApprovedActionDigests([]);
+    setErrorMessage("");
+    setSection("build");
+
+    await streamParsedPlanToCanvas(
+      building,
+      parsed,
+      "Converted workflow JSON into the visual system map.",
+    );
+  };
+
   const handleEditNode = (
     nodeId: EntityId,
     patch: { title?: string; purpose?: string; config?: Record<string, JsonValue> },
@@ -610,9 +1020,75 @@ export default function App() {
     }
   };
 
+  const handleToggleNodePermission = (nodeId: EntityId) => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    const node = current.system.workflow.nodes.find((item) => item.id === nodeId);
+    if (!node) return;
+
+    const existingGateIds = new Set(
+      current.system.permissions
+        .filter((permission) =>
+          (permission.nodeId === nodeId || node.permissionIds.includes(permission.id))
+          && (permission.state === "requested" || ["write", "submit", "spend", "delete"].includes(permission.operation)),
+        )
+        .map((permission) => permission.id),
+    );
+
+    let nextPermissions: PermissionGrant[];
+    let nextNodePermissionIds: EntityId[];
+
+    if (existingGateIds.size > 0) {
+      nextPermissions = current.system.permissions.filter((permission) => !existingGateIds.has(permission.id));
+      nextNodePermissionIds = node.permissionIds.filter((id) => !existingGateIds.has(id));
+    } else {
+      const permission: PermissionGrant = {
+        id: createEntityId("permission"),
+        systemId: current.system.id,
+        nodeId,
+        capabilityId: `${node.kind}-action-gate`,
+        resourceScope: `${node.title} action`,
+        operation: "submit",
+        purpose: `Require explicit user approval before running "${node.title}".`,
+        state: "requested",
+      };
+      nextPermissions = [...current.system.permissions, permission];
+      nextNodePermissionIds = [...node.permissionIds, permission.id];
+    }
+
+    const nextSystem: System = {
+      ...current.system,
+      status: "draft",
+      updatedAt: new Date().toISOString(),
+      permissions: nextPermissions,
+      workflow: {
+        ...current.system.workflow,
+        nodes: current.system.workflow.nodes.map((item) =>
+          item.id === nodeId
+            ? {
+              ...item,
+              permissionIds: nextNodePermissionIds,
+              status: existingGateIds.size > 0 ? "ready" : "needs-approval",
+            }
+            : item,
+        ),
+      },
+    };
+    assignBuild({
+      ...current,
+      status: validateSystem(nextSystem).valid ? "ready" : "failed",
+      system: nextSystem,
+    });
+    setHasUnsavedChanges(true);
+  };
+
   const handleMoveNode = (nodeId: EntityId, position: { x: number; y: number }) => {
     const current = buildRef.current;
     if (!current || running) return;
+    const existing = current.system.workflow.nodes.find((item) => item.id === nodeId);
+    if (existing && Math.abs(existing.position.x - position.x) < 0.5 && Math.abs(existing.position.y - position.y) < 0.5) {
+      return;
+    }
     assignBuild({ ...current, system: moveSystemNode(current.system, nodeId, position) });
     setHasUnsavedChanges(true);
   };
@@ -650,7 +1126,7 @@ export default function App() {
       }
       setActiveSystemVersion(version);
       setHasUnsavedChanges(false);
-      await refreshSystems(repositories);
+      await Promise.all([refreshSystems(repositories), refreshVersions(version.systemId, repositories)]);
       return version;
     } catch (error) {
       setErrorMessage(`Save failed. Your in-memory draft is still available: ${errorText(error)}`);
@@ -660,68 +1136,87 @@ export default function App() {
     }
   };
 
-  const handleRun = async () => {
-    if (!repositories || running) return;
-    const current = buildRef.current;
-    if (!current || current.status !== "ready") return;
-    if (!isOpportunityFixtureGoal(current.system.goal)) {
-      setErrorMessage("This test runner only supports internship, hackathon, and fellowship opportunity discovery with bundled sample data.");
-      return;
+  const handleDuplicateSystem = async (targetSystemId?: string) => {
+    if (!repositories || saving || running || buildRef.current?.status === "building") return;
+    let source: System | undefined;
+    if (targetSystemId) {
+      source = await repositories.systemRepository.getSystem(targetSystemId);
+    } else {
+      source = buildRef.current?.system;
     }
+    if (!source || source.workflow.nodes.length === 0) return;
 
-    let version = activeSystemVersion;
-    if (hasUnsavedChanges || !version || version.systemId !== current.system.id || version.version !== current.system.version) {
-      version = await handleSave() ?? null;
-    }
-    if (!version) return;
-
-    const run: Run = {
-      id: createEntityId("run"),
-      systemId: version.systemId,
-      systemVersion: version.version,
-      status: "queued",
-      startedAt: new Date().toISOString(),
-      lastSequence: 0,
-      artifactIds: [],
-    };
-    const initialAggregate: RunAggregate = { run, system: version.snapshot, events: [], artifacts: [] };
+    setSaving(true);
+    setErrorMessage("");
     try {
-      await repositories.runRepository.saveRun(run, version);
+      const now = new Date().toISOString();
+      const newSystemId = createEntityId("system");
+      const duplicate: System = {
+        ...structuredClone(source),
+        id: newSystemId,
+        version: 1,
+        name: deriveSystemName(`${source.name} (Copy)`),
+        status: "ready",
+        scheduleId: undefined,
+        createdAt: now,
+        updatedAt: now,
+        permissions: source.permissions.map((permission) => ({ ...permission, systemId: newSystemId })),
+      };
+      const version = await repositories.systemRepository.saveSystem(duplicate);
+      const aggregate = createBuildAggregate(version.snapshot);
+      assignBuild({ ...aggregate, status: "ready" });
+      setActiveSystemVersion(version);
+      setHasUnsavedChanges(false);
+      setSelectedNodeId(null);
+      setPendingApproval(null);
+      setApprovedActionDigests([]);
+      setRuns([]);
+      setSelectedRun(undefined);
+      await Promise.all([refreshSystems(repositories), refreshVersions(version.systemId, repositories)]);
+      setSection("build");
     } catch (error) {
-      setErrorMessage(`Run could not be stored: ${errorText(error)}`);
-      return;
-    }
-
-    setRunning(true);
-    setSection("build");
-    setSelectedRun(initialAggregate);
-    setRuns((existing) => [run, ...existing.filter((item) => item.id !== run.id)]);
-    let aggregate = initialAggregate;
-
-    try {
-      for await (const emission of runMockWorkflow(version.snapshot, {
-        runId: run.id,
-        intervalMs: 330,
-      })) {
-        await repositories.runRepository.appendRunEmission(emission.event, emission.artifact);
-        aggregate = applyRunEvent(aggregate, emission.event, emission.artifact);
-        setSelectedRun(aggregate);
-        setRuns((existing) => [aggregate.run, ...existing.filter((item) => item.id !== aggregate.run.id)]);
-        updateNodeRunState(emission.event, emission.artifact);
-      }
-      const refreshed = await repositories.runRepository.loadRun(run.id);
-      if (refreshed) setSelectedRun(refreshed);
-    } catch (error) {
-      setErrorMessage(`Run stopped: ${errorText(error)}`);
+      setErrorMessage(`System could not be duplicated: ${errorText(error)}`);
     } finally {
-      setRunning(false);
-      await refreshRuns(current.system.id, repositories);
+      setSaving(false);
     }
   };
 
-  const updateNodeRunState = (event: RunEvent, artifact?: Artifact) => {
+  const handleRestoreVersion = async (versionNumber: number) => {
+    if (!repositories || !buildRef.current || running || buildRef.current.status === "building") return;
+    try {
+      const restored = await repositories.systemRepository.loadVersion(buildRef.current.system.id, versionNumber);
+      if (!restored) return;
+      const aggregate = createBuildAggregate(restored.snapshot);
+      assignBuild({ ...aggregate, status: "ready" });
+      setHasUnsavedChanges(true);
+      setSelectedNodeId(null);
+      setPendingApproval(null);
+      setApprovedActionDigests([]);
+    } catch (error) {
+      setErrorMessage(`Version ${versionNumber} could not be restored: ${errorText(error)}`);
+    }
+  };
+
+  const updateNodeRunState = (runId: string, event: RunEvent, artifact?: Artifact) => {
+    if (activeRunIdRef.current !== runId) return;
     const current = buildRef.current;
     if (!current) return;
+
+    if (event.type === "approval.required") {
+      const nodeId = event.payload.approval.nodeId;
+      const system: System = {
+        ...current.system,
+        workflow: {
+          ...current.system.workflow,
+          nodes: current.system.workflow.nodes.map((node) =>
+            node.id === nodeId ? { ...node, status: "needs-approval" } : node,
+          ),
+        },
+      };
+      assignBuild({ ...current, system });
+      return;
+    }
+
     if (event.type !== "node.started" && event.type !== "node.completed" && event.type !== "node.failed") return;
     const nodeId = event.payload.nodeId;
     const status = event.type === "node.started" ? "running" : event.type === "node.completed" ? "complete" : "failed";
@@ -737,11 +1232,262 @@ export default function App() {
     assignBuild({ ...current, system });
   };
 
+  const executeRunForSystemVersion = useCallback(async (
+    version: SystemVersion,
+    options: {
+      approvedDigests?: string[];
+      deniedDigests?: string[];
+      focusBuildSection?: boolean;
+      scheduledId?: string;
+      modeOverride?: "live" | "fixture";
+    } = {},
+  ): Promise<boolean> => {
+    if (!repositories) return false;
+      const desiredMode = options.modeOverride ?? executionMode;
+      const useLiveRunner = desiredMode === "live" || !isOpportunityFixtureGoal(version.snapshot.goal);
+      if (!useLiveRunner && !isOpportunityFixtureGoal(version.snapshot.goal)) {
+        if (options.focusBuildSection !== false) {
+          setErrorMessage("Sample data mode supports opportunity discovery only. Switch execution mode to Live AI to run this workflow.");
+        }
+        return false;
+      }
+
+      const run: Run = {
+        id: createEntityId("run"),
+        systemId: version.systemId,
+        systemVersion: version.version,
+        status: "queued",
+        startedAt: new Date().toISOString(),
+        lastSequence: 0,
+        artifactIds: [],
+      };
+      const initialAggregate: RunAggregate = { run, system: version.snapshot, events: [], artifacts: [] };
+      try {
+        await repositories.runRepository.saveRun(run, version);
+      } catch (error) {
+        setErrorMessage(`Run could not be stored: ${errorText(error)}`);
+        return false;
+      }
+
+      if (options.scheduledId && scheduleRepository) {
+        await scheduleRepository.recordRunStarted(options.scheduledId, run.startedAt).catch(() => undefined);
+      }
+
+      const controller = new AbortController();
+      runAbortRef.current = controller;
+      activeRunIdRef.current = run.id;
+      setRunning(true);
+      setPendingApproval(null);
+      if (options.focusBuildSection !== false) {
+        setSection("build");
+      }
+
+      if (!options.scheduledId || buildRef.current?.system.id === version.systemId) {
+        setSelectedRun(initialAggregate);
+        setRuns((existing) => [run, ...existing.filter((item) => item.id !== run.id)]);
+      }
+      let aggregate = initialAggregate;
+
+      try {
+          const stream = useLiveRunner
+            ? runLiveWorkflow(
+              version.snapshot,
+              { completePrompt: runProviderCompletion, fetchSources: fetchLiveSources },
+              {
+                runId: run.id,
+                signal: controller.signal,
+                approvedActionDigests: options.approvedDigests ?? approvedActionDigests,
+                deniedActionDigests: options.deniedDigests,
+              },
+            )
+            : runMockWorkflow(version.snapshot, {
+              runId: run.id,
+              intervalMs: options.scheduledId ? 80 : 280,
+              signal: controller.signal,
+              approvedActionDigests: options.approvedDigests ?? approvedActionDigests,
+              deniedActionDigests: options.deniedDigests,
+            });
+
+          for await (const emission of stream) {
+            await repositories.runRepository.appendRunEmission(emission.event, emission.artifact);
+            aggregate = applyRunEvent(aggregate, emission.event, emission.artifact);
+            if (activeRunIdRef.current === run.id && (!options.scheduledId || buildRef.current?.system.id === version.systemId)) {
+              setSelectedRun(aggregate);
+              setRuns((existing) => [aggregate.run, ...existing.filter((item) => item.id !== aggregate.run.id)]);
+              updateNodeRunState(run.id, emission.event, emission.artifact);
+            }
+            if (emission.event.type === "approval.required") {
+              setPendingApproval(emission.event.payload.approval);
+            }
+          }
+          const refreshed = await repositories.runRepository.loadRun(run.id);
+          if (refreshed && activeRunIdRef.current === run.id) setSelectedRun(refreshed);
+          return true;
+        } catch (error) {
+          setErrorMessage(`Run stopped: ${errorText(error)}`);
+          return false;
+        } finally {
+          if (runAbortRef.current === controller) runAbortRef.current = null;
+          if (activeRunIdRef.current === run.id) activeRunIdRef.current = null;
+          setRunning(false);
+          await refreshRuns(buildRef.current?.system.id ?? version.systemId, repositories);
+        }
+}, [approvedActionDigests, executionMode, fetchLiveSources, refreshRuns, repositories, runProviderCompletion, scheduleRepository]);
+
+const handleRun = async () => {
+  if (!repositories || running) return;
+  const current = buildRef.current;
+  if (!current || current.status !== "ready") return;
+    if (executionMode === "fixture" && !isOpportunityFixtureGoal(current.system.goal)) {
+      setErrorMessage("Sample data mode supports opportunity discovery only. Switch execution mode to Live AI to run this workflow.");
+      return;
+    }
+
+    let version = activeSystemVersion;
+    if (hasUnsavedChanges || !version || version.systemId !== current.system.id || version.version !== current.system.version) {
+      version = await handleSave() ?? null;
+    }
+    if (!version) return;
+
+    await executeRunForSystemVersion(version, {
+      approvedDigests: approvedActionDigests,
+      focusBuildSection: true,
+    });
+  };
+
+  const handleCancelRun = () => {
+    runAbortRef.current?.abort();
+  };
+
+  const handleApprovePermission = async (approval: Approval) => {
+    const current = buildRef.current;
+    if (!current || running) return;
+
+    const updatedPermissions = current.system.permissions.map((permission) =>
+      permission.nodeId === approval.nodeId && permission.state === "requested"
+        ? { ...permission, state: "granted" as const, grantedAt: new Date().toISOString() }
+        : permission,
+    );
+    const updatedSystem: System = {
+      ...current.system,
+      permissions: updatedPermissions,
+      workflow: {
+        ...current.system.workflow,
+        nodes: current.system.workflow.nodes.map((node) =>
+          node.id === approval.nodeId ? { ...node, status: "ready" } : node,
+        ),
+      },
+    };
+    assignBuild({ ...current, system: updatedSystem });
+
+    // Draft-level requested permission review before running
+    if (approval.runId === current.system.id && approval.systemVersion === 0) {
+      setHasUnsavedChanges(true);
+      return;
+    }
+
+    const nextApproved = Array.from(new Set([...approvedActionDigests, approval.actionDigest]));
+    setApprovedActionDigests(nextApproved);
+    setPendingApproval(null);
+
+    let version = activeSystemVersion;
+    if (!version || version.systemId !== approval.systemId || version.version !== approval.systemVersion) {
+      version = await repositories?.systemRepository.loadVersion(approval.systemId, approval.systemVersion) ?? null;
+    }
+    if (!version) return;
+
+    await executeRunForSystemVersion(version, {
+      approvedDigests: nextApproved,
+      focusBuildSection: true,
+    });
+  };
+
+  const handleDenyPermission = async (approval: Approval) => {
+    const current = buildRef.current;
+    if (!current || running) return;
+
+    if (approval.runId === current.system.id && approval.systemVersion === 0) {
+      const updatedPermissions = current.system.permissions.map((permission) =>
+        permission.nodeId === approval.nodeId && permission.state === "requested"
+          ? { ...permission, state: "denied" as const }
+          : permission,
+      );
+      const nextSystem: System = {
+        ...current.system,
+        permissions: updatedPermissions,
+        workflow: {
+          ...current.system.workflow,
+          nodes: current.system.workflow.nodes.map((node) =>
+            node.id === approval.nodeId ? { ...node, status: "blocked" } : node,
+          ),
+        },
+      };
+      assignBuild({ ...current, system: nextSystem });
+      setHasUnsavedChanges(true);
+      return;
+    }
+
+    setPendingApproval(null);
+    let version = activeSystemVersion;
+    if (!version || version.systemId !== approval.systemId || version.version !== approval.systemVersion) {
+      version = await repositories?.systemRepository.loadVersion(approval.systemId, approval.systemVersion) ?? null;
+    }
+    if (!version) return;
+
+    await executeRunForSystemVersion(version, {
+      approvedDigests: approvedActionDigests,
+      deniedDigests: [approval.actionDigest],
+      focusBuildSection: true,
+    });
+  };
+
+  // App-open schedule polling loop (runs only while Magtar is open)
+  useEffect(() => {
+    if (!scheduleRepository || !repositories) return;
+    let active = true;
+
+    const tick = async () => {
+      if (!active || runningRef.current) return;
+      const due = await scheduleRepository.listDue(new Date().toISOString()).catch(() => []);
+      for (const schedule of due) {
+        if (!active || runningRef.current) break;
+        if (inFlightScheduleIdsRef.current.has(schedule.id)) continue;
+        inFlightScheduleIdsRef.current.add(schedule.id);
+        try {
+          const targetVersion = schedule.systemVersionPolicy.kind === "pinned"
+            ? await repositories.systemRepository.loadVersion(schedule.systemId, schedule.systemVersionPolicy.version)
+            : await repositories.systemRepository.getSystem(schedule.systemId).then((sys) =>
+              sys ? repositories.systemRepository.loadVersion(sys.id, sys.version) : undefined,
+            );
+          if (targetVersion) {
+            await executeRunForSystemVersion(targetVersion, {
+              focusBuildSection: false,
+              scheduledId: schedule.id,
+            });
+          }
+        } finally {
+          inFlightScheduleIdsRef.current.delete(schedule.id);
+        }
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void tick();
+    }, 15_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [executeRunForSystemVersion, repositories, scheduleRepository]);
+
   const handleSelectRun = async (runId: EntityId) => {
     if (!repositories) return;
     try {
       const aggregate = await repositories.runRepository.loadRun(runId);
-      if (aggregate) setSelectedRun(aggregate);
+      if (aggregate) {
+        setSelectedRun(aggregate);
+        setRunImprovements([]);
+      }
     } catch (error) {
       setErrorMessage(`Activity could not be opened: ${errorText(error)}`);
     }
@@ -750,6 +1496,224 @@ export default function App() {
   const handleSuggestNodeEdit = (nodeId: EntityId, request: string) => {
     const node = buildRef.current?.system.workflow.nodes.find((item) => item.id === nodeId);
     return node ? suggestNodeEdit(node, request) : null;
+  };
+
+  const applyUpdatedSystem = (nextSystem: System, nextSelectedNodeId?: EntityId | null) => {
+    const current = buildRef.current;
+    if (!current) return;
+    const validation = validateSystem(nextSystem);
+    assignBuild({
+      ...current,
+      status: validation.valid ? "ready" : "failed",
+      system: nextSystem,
+      error: validation.errors[0],
+    });
+    if (nextSelectedNodeId !== undefined) setSelectedNodeId(nextSelectedNodeId);
+    setHasUnsavedChanges(true);
+  };
+
+  const handleAddNode = (kind: NodeKind) => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    const templateNode = createWorkflowNodesFromPlan(
+      current.system,
+      [{ kind, title: defaultTitleForKind(kind), purpose: defaultPurposeForKind(kind) }],
+      createEntityId,
+      current.system.workflow.nodes.length,
+    )[0];
+    const nodes = current.system.workflow.nodes;
+    const anchor = (selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) : undefined) ?? nodes.at(-1);
+    const positionedNode: WorkflowNode = {
+      ...templateNode,
+      status: "ready",
+      inputs: templateNode.inputs.length ? templateNode.inputs : [{ id: `${templateNode.id}-in`, label: "Input", dataType: "opportunity-list" }],
+      position: anchor
+        ? { x: anchor.position.x + 280, y: anchor.position.y }
+        : { x: 40, y: 80 },
+    };
+    const nextSystem = addSystemNode(
+      current.system,
+      positionedNode,
+      anchor && positionedNode.inputs.length && anchor.outputs.length ? anchor.id : undefined,
+    );
+    applyUpdatedSystem(nextSystem, positionedNode.id);
+  };
+
+  const handleDeleteNode = (nodeId: EntityId) => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    const nextSystem = removeSystemNode(current.system, nodeId);
+    applyUpdatedSystem(nextSystem, selectedNodeId === nodeId ? null : selectedNodeId);
+  };
+
+  const handleConnectNodes = (
+    sourceNodeId: EntityId,
+    sourcePortId: string,
+    targetNodeId: EntityId,
+    targetPortId: string,
+  ) => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    try {
+      const nextSystem = connectSystemNodes(current.system, {
+        id: createEntityId("connection"),
+        sourceNodeId,
+        sourcePortId,
+        targetNodeId,
+        targetPortId,
+        label: "records",
+      });
+      applyUpdatedSystem(nextSystem);
+    } catch (error) {
+      setErrorMessage(`Connection could not be added: ${errorText(error)}`);
+    }
+  };
+
+  const handleDisconnectEdge = (connectionId: EntityId) => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    applyUpdatedSystem(disconnectSystemNodes(current.system, connectionId));
+  };
+
+  const handleUpdateAgents = (agents: Agent[]) => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    applyUpdatedSystem(updateSystemAgents(current.system, agents));
+  };
+
+  const handleAssignNodeAgent = (nodeId: EntityId, agentId: EntityId | undefined) => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    const nextSystem: System = {
+      ...current.system,
+      status: "draft",
+      updatedAt: new Date().toISOString(),
+      workflow: {
+        ...current.system.workflow,
+        nodes: current.system.workflow.nodes.map((node) =>
+          node.id === nodeId ? { ...node, agentId } : node,
+        ),
+      },
+    };
+    applyUpdatedSystem(nextSystem);
+  };
+
+  const handleRenameSystem = async (name: string) => {
+    const current = buildRef.current;
+    const trimmed = name.trim();
+    if (!current || !trimmed || running) return;
+    const nextSystem: System = { ...current.system, name: trimmed, updatedAt: new Date().toISOString() };
+    assignBuild({ ...current, system: nextSystem });
+    if (repositories && activeSystemVersion?.systemId === current.system.id) {
+      const renamed = await repositories.systemRepository.renameSystem(current.system.id, trimmed);
+      if (renamed) {
+        await Promise.all([refreshSystems(repositories), refreshVersions(current.system.id, repositories)]);
+      }
+    } else {
+      setHasUnsavedChanges(true);
+    }
+  };
+
+  const handleDeleteSystem = async () => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    if (repositories) {
+      await repositories.systemRepository.deleteSystem(current.system.id);
+      await refreshSystems(repositories);
+    }
+    startDraft("");
+  };
+
+  const handleAiSuggestNodeEdit = async (nodeId: EntityId, request: string) => {
+    const current = buildRef.current;
+    if (!current) return null;
+    const node = current.system.workflow.nodes.find((item) => item.id === nodeId);
+    const localSuggestion = node ? suggestNodeEdit(node, request) : null;
+    if (localSuggestion && !/\b(add|insert|remove|delete|explain|why|replace|step|node)\b/i.test(request)) {
+      return {
+        action: "update-node",
+        explanation: localSuggestion.explanation,
+        patch: localSuggestion.patch,
+        applyProposal: () => handleEditNode(nodeId, localSuggestion.patch),
+      };
+    }
+
+    const proposal = await proposeWorkflowEditWithAi({
+      system: current.system,
+      selectedNodeId: nodeId,
+      request,
+      completePrompt: (prompt) => runProviderCompletion(prompt),
+    });
+    return {
+      action: proposal.action,
+      explanation: proposal.explanation,
+      patch: "patch" in proposal ? proposal.patch : proposal,
+      applyProposal: () => {
+        const latest = buildRef.current;
+        if (!latest || proposal.action === "explain") return;
+        const nextSystem = applyWorkflowEditProposal(latest.system, proposal, createEntityId);
+        applyUpdatedSystem(nextSystem);
+      },
+    };
+  };
+
+  const handleModifyWorkflow = async (request: string) => {
+    const current = buildRef.current;
+    if (!current || running || current.status === "building") return;
+    setErrorMessage("");
+    try {
+      const proposal = await proposeWorkflowEditWithAi({
+        system: current.system,
+        selectedNodeId,
+        request,
+        completePrompt: (prompt) => runProviderCompletion(prompt),
+      });
+      if (proposal.action === "explain") {
+        setErrorMessage(proposal.explanation);
+        return;
+      }
+      const nextSystem = applyWorkflowEditProposal(current.system, proposal, createEntityId);
+      const nextSelected = proposal.action === "remove-node" && selectedNodeId === proposal.nodeId
+        ? null
+        : selectedNodeId;
+      applyUpdatedSystem(nextSystem, nextSelected);
+    } catch (error) {
+      setErrorMessage(`Workflow update could not be applied: ${errorText(error)}`);
+    }
+  };
+
+  const handleAnalyzeRun = async (runAggregate: RunAggregate) => {
+    setAnalyzingImprovements(true);
+    try {
+      const canCallAi = providerPreferences.selectedProvider === "openai-compatible"
+        ? Boolean(providerPreferences.openaiCompatible.model.trim())
+        : !openCodeManuallyDisconnected;
+      const suggestions = await analyzeRunForImprovements({
+        runAggregate,
+        completePrompt: canCallAi ? (prompt) => runProviderCompletion(prompt) : undefined,
+      });
+      setRunImprovements(suggestions);
+    } finally {
+      setAnalyzingImprovements(false);
+    }
+  };
+
+  const handleApplyImprovement = async (improvementId: string) => {
+    const suggestion = runImprovements.find((item) => item.id === improvementId);
+    if (!suggestion) return;
+
+    if (selectedRun && buildRef.current?.system.id !== selectedRun.system.id && repositories) {
+      await handleSelectSystem(selectedRun.system.id);
+    }
+
+    const current = buildRef.current;
+    if (current && suggestion.targetNodeId && suggestion.patch) {
+      const nextSystem = patchSystemNode(current.system, suggestion.targetNodeId, suggestion.patch);
+      applyUpdatedSystem(nextSystem, suggestion.targetNodeId);
+    } else if (current && suggestion.targetNodeId) {
+      setSelectedNodeId(suggestion.targetNodeId);
+    }
+    setSection("build");
   };
 
   const savedSystems = systems.map((system) => ({
@@ -777,8 +1741,10 @@ export default function App() {
       onSectionChange={handleSectionChange}
       onOpenSettings={handleOpenSettings}
       onSelectSystem={handleSelectSystem}
+      onDuplicateSystem={(systemId) => { void handleDuplicateSystem(systemId); }}
       onNewChat={handleNewChat}
       onSelectChat={handleSelectChat}
+      onDeleteChat={(threadId) => { void handleDeleteChat(threadId); }}
     >
       {booting ? (
         <section className="boot-state" role="status">
@@ -799,14 +1765,14 @@ export default function App() {
               <button type="button" onClick={() => setErrorMessage("")}>Dismiss</button>
             </div>
           )}
-          <div hidden={section !== "chat"}>
+          <div className="chat-route" hidden={section !== "chat"}>
             <ChatScreen
-              key={activeChatThreadId ?? "new-chat"}
               thread={activeChatThread}
               busy={chatBusy || providerBusy}
               onSubmitMessage={handleChatSubmit}
               onOpenBuild={handleOpenBuildFromChat}
               onBackToHistory={() => setChatHistoryOpen((open) => !open)}
+              onOpenSettings={handleOpenSettings}
             />
           </div>
           {build && (
@@ -818,47 +1784,95 @@ export default function App() {
                   saving={saving}
                   running={running}
                   hasUnsavedChanges={hasUnsavedChanges}
+                  pendingApproval={pendingApproval}
+                  versions={versions}
+                  hasSavedVersion={Boolean(activeSystemVersion)}
+                  executionMode={executionMode}
+                  onChangeExecutionMode={setExecutionMode}
+                  onRenameSystem={(name) => { void handleRenameSystem(name); }}
+                  onDeleteSystem={() => { void handleDeleteSystem(); }}
+                  scheduleSlot={activeSystemVersion && scheduleRepository ? (
+                    <SchedulePanel
+                      systemVersion={activeSystemVersion}
+                      repository={scheduleRepository}
+                    />
+                  ) : null}
                   onGenerate={handleGenerate}
+                  onModifyWorkflow={handleModifyWorkflow}
                   onSelectNode={setSelectedNodeId}
+                  onAddNode={handleAddNode}
+                  onDeleteNode={handleDeleteNode}
+                  onConnectNodes={handleConnectNodes}
+                  onDisconnectEdge={handleDisconnectEdge}
                   onEditNode={handleEditNode}
                   onSuggestNodeEdit={handleSuggestNodeEdit}
+                  onAiSuggestNodeEdit={handleAiSuggestNodeEdit}
                   onMoveNode={handleMoveNode}
+                  onUpdateAgents={handleUpdateAgents}
+                  onAssignNodeAgent={handleAssignNodeAgent}
                   onSave={() => { void handleSave(); }}
                   onRun={() => { void handleRun(); }}
                   onOpenActivity={() => handleSectionChange("activity")}
+                  onBackToChat={() => handleSectionChange("chat")}
+                  onPauseBuild={handlePauseBuild}
+                  onCancelRun={handleCancelRun}
+                  onDuplicate={() => { void handleDuplicateSystem(); }}
+                  onApprovePermission={(approval) => { void handleApprovePermission(approval); }}
+                  onDenyPermission={(approval) => { void handleDenyPermission(approval); }}
+                  onToggleNodePermission={handleToggleNodePermission}
+                  onExportJson={() => serializeSystemToJson(build.system)}
+                  onImportJson={handleImportJson}
+                  onRestoreVersion={(versionNumber) => { void handleRestoreVersion(versionNumber); }}
                 />
               </Suspense>
             </div>
           )}
-          <div hidden={section !== "activity"}>
+          <div className="activity-route" hidden={section !== "activity"}>
             <Suspense fallback={<RouteLoading label="Loading Activity…" />}>
               <ActivityPanel
                 runs={runs}
                 selectedRun={selectedRun}
+                improvements={runImprovements}
+                analyzingImprovements={analyzingImprovements}
                 onSelectRun={(runId) => { void handleSelectRun(runId); }}
+                onBack={() => handleSectionChange(buildRef.current ? "build" : "chat")}
+                onAnalyzeRun={handleAnalyzeRun}
+                onApplyImprovement={(improvementId) => { void handleApplyImprovement(improvementId); }}
               />
             </Suspense>
           </div>
-          <div hidden={section !== "settings"}>
-            <SettingsScreen
-              selectedProvider={providerPreferences.selectedProvider}
-              compatibleSettings={providerPreferences.openaiCompatible}
-              apiKeyConfigured={apiKeyConfigured}
-              desktopCredentialStore={desktopCredentialStore}
-              openCodeConnected={providerConnected}
-              openCodeBusy={providerBusy}
-              openCodeLabel={providerLabel}
-              openCodeNotice={providerNotice}
-              onBack={handleCloseSettings}
-              onSelectProvider={handleSelectProvider}
-              onSaveCompatibleSettings={handleSaveCompatibleSettings}
-              onSaveApiKey={async (apiKey) => { await storeApiKey(apiKey); setApiKeyConfigured(true); }}
-              onRemoveApiKey={async () => { await removeApiKey(); setApiKeyConfigured(false); }}
-              onTestCompatible={(settings) => testOpenAICompatible(settings)}
-              onConnectOpenCode={handleConnectOpenCode}
-              onDisconnectOpenCode={handleDisconnectOpenCode}
-            />
-          </div>
+          {section === "settings" && (
+            <div className="settings-route">
+              <SettingsScreen
+                selectedProvider={providerPreferences.selectedProvider}
+                compatibleSettings={providerPreferences.openaiCompatible}
+                apiKeyConfigured={apiKeyConfigured}
+                desktopCredentialStore={desktopCredentialStore}
+                credentialStoreNote={
+                  isTauri()
+                    ? undefined
+                    : desktopCredentialStore
+                      ? "Saved locally on this device (never in browser localStorage). Remote HTTPS requests run through Magtar's local dev server."
+                      : undefined
+                }
+                openCodeConnected={providerConnected}
+                openCodeBusy={providerBusy}
+                openCodeLabel={providerLabel}
+                openCodeNotice={providerNotice}
+                openCodeModel={providerPreferences.openCodeModel ?? DEFAULT_OPENCODE_MODEL}
+                openCodeModels={openCodeModels}
+                onBack={handleCloseSettings}
+                onSelectProvider={handleSelectProvider}
+                onSaveCompatibleSettings={handleSaveCompatibleSettings}
+                onSaveApiKey={async (apiKey) => { await storeApiKey(apiKey); setApiKeyConfigured(true); }}
+                onRemoveApiKey={async () => { await removeApiKey(); setApiKeyConfigured(false); }}
+                onTestCompatible={(settings) => testOpenAICompatible(settings)}
+                onConnectOpenCode={handleConnectOpenCode}
+                onDisconnectOpenCode={handleDisconnectOpenCode}
+                onChangeOpenCodeModel={handleChangeOpenCodeModel}
+              />
+            </div>
+          )}
         </>
       )}
     </AppShell>
@@ -903,6 +1917,36 @@ function applyRunEvent(current: RunAggregate, event: RunEvent, artifact?: Artifa
     events: [...current.events, event],
     artifacts: artifact ? [...current.artifacts, artifact] : current.artifacts,
   };
+}
+
+function defaultTitleForKind(kind: NodeKind): string {
+  switch (kind) {
+    case "source-search":
+      return "Collect live sources";
+    case "normalize":
+      return "Normalize records";
+    case "eligibility-filter":
+      return "Filter by criteria";
+    case "rank":
+      return "Rank top items";
+    case "prepare-brief":
+      return "Prepare review brief";
+  }
+}
+
+function defaultPurposeForKind(kind: NodeKind): string {
+  switch (kind) {
+    case "source-search":
+      return "Gather relevant public items for the system goal.";
+    case "normalize":
+      return "Deduplicate and standardize incoming records.";
+    case "eligibility-filter":
+      return "Keep items matching the requested criteria.";
+    case "rank":
+      return "Prioritize items by relevance and timeliness.";
+    case "prepare-brief":
+      return "Synthesize a structured Markdown brief with citations.";
+  }
 }
 
 function errorText(error: unknown): string {

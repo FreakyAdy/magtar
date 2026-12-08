@@ -26,11 +26,13 @@ interface PendingRequest {
 
 export interface OpenCodeConnectionInfo {
   modelLabel: string;
+  modelId: string;
+  availableModels: string[];
   modeLabel: string;
   workspacePath: string;
 }
 
-const preferredOpenCodeModel = "opencode/big-pickle";
+export const DEFAULT_OPENCODE_MODEL = "opencode/big-pickle";
 
 export class OpenCodeAcpClient {
   private transport: AcpTransport | null = null;
@@ -39,6 +41,8 @@ export class OpenCodeAcpClient {
   private sessionId = "";
   private sessionCloseSupported = false;
   private workspacePath = "";
+  private preferredModel = DEFAULT_OPENCODE_MODEL;
+  private availableModels: string[] = [DEFAULT_OPENCODE_MODEL];
   private outputChunks: string[] | null = null;
   private outputChunkHandler: ((chunk: string) => void) | null = null;
   private connected = false;
@@ -46,9 +50,19 @@ export class OpenCodeAcpClient {
   private onToolBlocked?: () => void;
   private onExit?: (message: string) => void;
 
-  constructor(options: { onToolBlocked?: () => void; onExit?: (message: string) => void } = {}) {
+  constructor(options: { preferredModel?: string; onToolBlocked?: () => void; onExit?: (message: string) => void } = {}) {
+    if (options.preferredModel?.trim()) this.preferredModel = options.preferredModel.trim();
     this.onToolBlocked = options.onToolBlocked;
     this.onExit = options.onExit;
+  }
+
+  getAvailableModels(): string[] {
+    return [...this.availableModels];
+  }
+
+  setPreferredModel(modelId: string): void {
+    const normalized = modelId.trim();
+    if (normalized) this.preferredModel = normalized;
   }
 
   async connect(): Promise<OpenCodeConnectionInfo> {
@@ -73,10 +87,12 @@ export class OpenCodeAcpClient {
       const sessionCapabilities = asObject(agentCapabilities.sessionCapabilities);
       this.sessionCloseSupported = Boolean(sessionCapabilities.close);
       this.workspacePath = workspacePath;
-      const { modeLabel, modelLabel } = await this.createSession();
+      const { modeLabel, modelLabel, modelId, availableModels } = await this.createSession();
       this.connected = true;
       return {
         modelLabel,
+        modelId,
+        availableModels,
         modeLabel,
         workspacePath,
       };
@@ -92,6 +108,15 @@ export class OpenCodeAcpClient {
   async resetSession(): Promise<void> {
     if (!this.connected) throw new Error("Connect OpenCode ACP before starting a conversation.");
     await this.createSession();
+  }
+
+  async cancelPrompt(): Promise<void> {
+    if (!this.connected || !this.sessionId || !this.transport) return;
+    await this.transport.write({
+      jsonrpc: "2.0",
+      method: "session/cancel",
+      params: { sessionId: this.sessionId },
+    }).catch(() => undefined);
   }
 
   async prompt(text: string, onChunk?: (chunk: string) => void): Promise<string> {
@@ -136,7 +161,7 @@ export class OpenCodeAcpClient {
     this.disconnecting = false;
   }
 
-  private async createSession(): Promise<{ modeLabel: string; modelLabel: string }> {
+  private async createSession(): Promise<{ modeLabel: string; modelLabel: string; modelId: string; availableModels: string[] }> {
     if (this.sessionId && this.sessionCloseSupported) {
       await this.request("session/close", { sessionId: this.sessionId }, 5_000).catch(() => undefined);
     }
@@ -145,9 +170,15 @@ export class OpenCodeAcpClient {
     const sessionId = session.sessionId;
     if (typeof sessionId !== "string" || !sessionId) throw new Error("OpenCode ACP did not create a session.");
     this.sessionId = sessionId;
-    const modeLabel = await this.selectPlanningMode(session);
-    const modelLabel = await this.selectPreferredModel(session);
-    return { modeLabel, modelLabel };
+    try {
+      const modeLabel = await this.selectPlanningMode(session);
+      const { modelLabel, modelId, availableModels } = await this.selectPreferredModel(session);
+      this.availableModels = availableModels;
+      return { modeLabel, modelLabel, modelId, availableModels };
+    } catch (error) {
+      this.sessionId = "";
+      throw error;
+    }
   }
 
   private handleExit(message: string): void {
@@ -186,25 +217,33 @@ export class OpenCodeAcpClient {
     return "default mode · tool requests blocked";
   }
 
-  private async selectPreferredModel(session: RpcObject): Promise<string> {
+  private async selectPreferredModel(session: RpcObject): Promise<{ modelLabel: string; modelId: string; availableModels: string[] }> {
     const configOptions = Array.isArray(session.configOptions) ? session.configOptions.map(asObject) : [];
     const modelOption = configOptions.find((option) => option.category === "model" || option.id === "model");
     if (typeof modelOption?.id !== "string") {
-      throw new Error("OpenCode ACP did not expose a model selector. Magtar requires Big Pickle for this test session.");
+      throw new Error("OpenCode ACP did not expose a model selector. Check your OpenCode installation.");
     }
     const choices = Array.isArray(modelOption.options) ? modelOption.options.map(asObject) : [];
-    const selected = choices.find((option) => option.value === preferredOpenCodeModel);
+    const availableModels = choices
+      .map((option) => option.value)
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+    const selected = choices.find((option) => option.value === this.preferredModel)
+      ?? choices.find((option) => option.value === DEFAULT_OPENCODE_MODEL);
     if (!selected || typeof selected.value !== "string") {
-      throw new Error("Big Pickle is not available in this OpenCode session. Check `opencode models` and try connecting again.");
+      throw new Error(`${this.preferredModel} is not available in this OpenCode session. Check \`opencode models\` or choose another model in Settings.`);
     }
-    if (modelOption.currentValue !== preferredOpenCodeModel) {
+    if (modelOption.currentValue !== selected.value) {
       await this.request("session/set_config_option", {
         sessionId: this.sessionId,
         configId: modelOption.id,
         value: selected.value,
       });
     }
-    return typeof selected.name === "string" ? selected.name : "Big Pickle";
+    return {
+      modelLabel: typeof selected.name === "string" ? selected.name : selected.value,
+      modelId: selected.value,
+      availableModels: availableModels.length ? availableModels : [selected.value],
+    };
   }
 
   private async request(method: string, params: RpcObject, timeoutMs = 30_000): Promise<RpcObject> {
@@ -239,7 +278,7 @@ export class OpenCodeAcpClient {
     }
 
     if (message.method === "session/request_permission" && message.id !== undefined) {
-      void this.rejectPermission(message);
+      void this.rejectPermission(message).catch(() => undefined);
       return;
     }
 
@@ -274,7 +313,7 @@ export class OpenCodeAcpClient {
     const outcome = typeof reject?.optionId === "string"
       ? { outcome: "selected", optionId: reject.optionId }
       : { outcome: "cancelled" };
-    await this.transport?.write({ jsonrpc: "2.0", id: message.id, result: { outcome } });
+    await this.transport?.write({ jsonrpc: "2.0", id: message.id, result: { outcome } }).catch(() => undefined);
     this.onToolBlocked?.();
   }
 

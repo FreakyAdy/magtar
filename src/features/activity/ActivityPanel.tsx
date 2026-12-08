@@ -1,22 +1,81 @@
+import { useEffect, useState, type ReactNode } from "react";
 import type { Artifact, EntityId, Run, RunAggregate, RunEvent } from "../../domain/contracts";
 import "./activity-panel.css";
+
+export interface RunImprovementSuggestion {
+  id: string;
+  title: string;
+  rationale: string;
+  targetNodeId?: string;
+}
 
 export interface ActivityPanelProps {
   runs: Run[];
   selectedRun?: RunAggregate;
+  improvements?: RunImprovementSuggestion[];
+  analyzingImprovements?: boolean;
   onSelectRun(runId: EntityId): void;
+  onBack?(): void;
+  onAnalyzeRun?(runAggregate: RunAggregate): void | Promise<void>;
+  onApplyImprovement?(improvementId: string): void;
 }
 
-export function ActivityPanel({ runs, selectedRun, onSelectRun }: ActivityPanelProps) {
+export function ActivityPanel({
+  runs,
+  selectedRun,
+  improvements,
+  analyzingImprovements,
+  onSelectRun,
+  onBack,
+  onAnalyzeRun,
+  onApplyImprovement,
+}: ActivityPanelProps) {
   const nodes = new Map(selectedRun?.system.workflow.nodes.map((node) => [node.id, node.title]) ?? []);
+  const [appliedImprovementIds, setAppliedImprovementIds] = useState<string[]>([]);
+  const [analysisError, setAnalysisError] = useState("");
+
+  useEffect(() => {
+    setAppliedImprovementIds([]);
+    setAnalysisError("");
+  }, [selectedRun?.run.id]);
+
+  const handleAnalyzeClick = async () => {
+    if (!selectedRun || !onAnalyzeRun) return;
+    setAnalysisError("");
+    try {
+      await onAnalyzeRun(selectedRun);
+    } catch (reason) {
+      setAnalysisError(reason instanceof Error ? reason.message : "Could not analyze this run.");
+    }
+  };
+
+  const handleApplyClick = (improvementId: string) => {
+    if (!onApplyImprovement) return;
+    onApplyImprovement(improvementId);
+    setAppliedImprovementIds((current) => (current.includes(improvementId) ? current : [...current, improvementId]));
+  };
+
+  const showImprovementsSection = Boolean(analyzingImprovements || (improvements && improvements.length > 0) || analysisError);
 
   return (
     <section className="activity-panel" aria-labelledby="activity-heading">
       <header className="activity-panel__header">
-        <div>
-          <p className="eyebrow">LOCAL RUN LEDGER</p>
-          <h1 id="activity-heading">Activity</h1>
-          <p className="muted">Run progress, outputs, sources, and safe error details.</p>
+        <div className="activity-panel__header-lead">
+          {onBack && (
+            <button
+              type="button"
+              className="activity-panel__back"
+              onClick={onBack}
+              aria-label="Back to workspace"
+            >
+              <span aria-hidden="true">←</span> Back
+            </button>
+          )}
+          <div>
+            <p className="eyebrow">LOCAL RUN LEDGER</p>
+            <h1 id="activity-heading">Activity</h1>
+            <p className="muted">Run progress, outputs, sources, and safe error details.</p>
+          </div>
         </div>
         <span className="state-label state-label--ready">{runs.length} RUN{runs.length === 1 ? "" : "S"}</span>
       </header>
@@ -54,9 +113,21 @@ export function ActivityPanel({ runs, selectedRun, onSelectRun }: ActivityPanelP
               <section className="report-panel">
                 <div className="report-panel__header">
                   <h2>{selectedRun.system.name}</h2>
-                  <span className={`state-label state-label--${statusClass(selectedRun.run.status)}`}>
-                    {selectedRun.run.status}
-                  </span>
+                  <div className="activity-panel__run-header-actions">
+                    {onAnalyzeRun && (
+                      <button
+                        type="button"
+                        className="secondary-action activity-panel__analyze-btn"
+                        onClick={() => void handleAnalyzeClick()}
+                        disabled={Boolean(analyzingImprovements)}
+                      >
+                        {analyzingImprovements ? "Analyzing…" : "Suggest improvements"}
+                      </button>
+                    )}
+                    <span className={`state-label state-label--${statusClass(selectedRun.run.status)}`}>
+                      {selectedRun.run.status}
+                    </span>
+                  </div>
                 </div>
                 <div className="report-panel__body telemetry-grid">
                   <Telemetry label="SYSTEM VERSION" value={`V${selectedRun.run.systemVersion}`} />
@@ -65,6 +136,56 @@ export function ActivityPanel({ runs, selectedRun, onSelectRun }: ActivityPanelP
                   <Telemetry label="OUTPUTS" value={String(selectedRun.artifacts.length)} />
                 </div>
               </section>
+
+              {showImprovementsSection && (
+                <section
+                  className="report-panel activity-panel__section activity-panel__improvements"
+                  aria-labelledby="run-improvements-heading"
+                >
+                  <div className="report-panel__header">
+                    <h2 id="run-improvements-heading">Suggested improvements</h2>
+                    <span className="telemetry">
+                      {analyzingImprovements
+                        ? "ANALYZING RUN…"
+                        : `${improvements?.length ?? 0} SUGGESTION${(improvements?.length ?? 0) === 1 ? "" : "S"}`}
+                    </span>
+                  </div>
+                  <div className="activity-panel__improvements-body">
+                    {analysisError && <p className="error-text" role="alert">{analysisError}</p>}
+                    {analyzingImprovements && (!improvements || improvements.length === 0) ? (
+                      <p className="muted" role="status">Reviewing run events and outputs for workflow improvements…</p>
+                    ) : improvements && improvements.length > 0 ? (
+                      <ul className="activity-panel__improvement-list">
+                        {improvements.map((item) => {
+                          const targetTitle = item.targetNodeId ? nodes.get(item.targetNodeId) ?? item.targetNodeId : undefined;
+                          const isApplied = appliedImprovementIds.includes(item.id);
+                          return (
+                            <li key={item.id} className="activity-panel__improvement-card">
+                              <div className="activity-panel__improvement-heading">
+                                <div>
+                                  {targetTitle && (
+                                    <p className="telemetry">TARGET · {targetTitle}</p>
+                                  )}
+                                  <h3>{item.title}</h3>
+                                </div>
+                                <button
+                                  type="button"
+                                  className={isApplied ? "secondary-action" : "primary-action"}
+                                  disabled={!onApplyImprovement || isApplied}
+                                  onClick={() => handleApplyClick(item.id)}
+                                >
+                                  {isApplied ? "Applied to draft" : "Apply to draft"}
+                                </button>
+                              </div>
+                              <p className="activity-panel__improvement-rationale">{item.rationale}</p>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
+                  </div>
+                </section>
+              )}
 
               <section className="report-panel activity-panel__section" aria-labelledby="run-events-heading">
                 <div className="report-panel__header">
@@ -174,7 +295,8 @@ function nodeTitle(event: RunEvent, nodes: Map<EntityId, string>): string | unde
 }
 
 function ArtifactCard({ artifact }: { artifact: Artifact }) {
-  const contentText = artifactContent(artifact);
+  const markdown = extractArtifactMarkdown(artifact);
+  const rawJson = JSON.stringify(artifact.content, null, 2);
   return (
     <article className="activity-panel__artifact">
       <div className="activity-panel__artifact-heading">
@@ -185,9 +307,14 @@ function ArtifactCard({ artifact }: { artifact: Artifact }) {
         <time dateTime={artifact.createdAt}>{formatTime(artifact.createdAt)}</time>
       </div>
       <p>{artifact.summary}</p>
+      {markdown !== null && (
+        <div className="activity-panel__artifact-brief">
+          <ArtifactMarkdown markdown={markdown} />
+        </div>
+      )}
       <details className="activity-panel__artifact-content">
-        <summary>View output</summary>
-        <pre>{contentText}</pre>
+        <summary>Raw JSON</summary>
+        <pre>{rawJson}</pre>
       </details>
       <div className="activity-panel__sources">
         <p className="telemetry">SOURCES</p>
@@ -209,12 +336,140 @@ function ArtifactCard({ artifact }: { artifact: Artifact }) {
   );
 }
 
-function artifactContent(artifact: Artifact): string {
+function extractArtifactMarkdown(artifact: Artifact): string | null {
   if (artifact.content && typeof artifact.content === "object" && !Array.isArray(artifact.content)) {
     const content = artifact.content as Record<string, unknown>;
-    if (typeof content.markdown === "string") return content.markdown;
+    if (typeof content.markdown === "string" && content.markdown.trim()) {
+      return content.markdown;
+    }
   }
-  return JSON.stringify(artifact.content, null, 2);
+  return null;
+}
+
+type ArtifactBlock =
+  | { type: "heading"; depth: number; text: string }
+  | { type: "paragraph"; text: string }
+  | { type: "quote"; text: string }
+  | { type: "list"; ordered: boolean; items: string[] }
+  | { type: "code"; text: string };
+
+function ArtifactMarkdown({ markdown }: { markdown: string }) {
+  const blocks = parseArtifactMarkdown(markdown);
+  return (
+    <div className="activity-panel__markdown">
+      {blocks.map((block, index) => {
+        if (block.type === "heading") {
+          const Heading = block.depth <= 1 ? "h4" : block.depth === 2 ? "h5" : "h6";
+          return <Heading key={index}>{renderMarkdownInline(block.text)}</Heading>;
+        }
+        if (block.type === "paragraph") {
+          return <p key={index}>{renderMarkdownInline(block.text)}</p>;
+        }
+        if (block.type === "quote") {
+          return <blockquote key={index}>{renderMarkdownInline(block.text)}</blockquote>;
+        }
+        if (block.type === "code") {
+          return <pre key={index}><code>{block.text}</code></pre>;
+        }
+        const List = block.ordered ? "ol" : "ul";
+        return (
+          <List key={index}>
+            {block.items.map((item, itemIndex) => (
+              <li key={itemIndex}>{renderMarkdownInline(item)}</li>
+            ))}
+          </List>
+        );
+      })}
+    </div>
+  );
+}
+
+function parseArtifactMarkdown(markdown: string): ArtifactBlock[] {
+  const lines = markdown.replace(/\r/g, "").split("\n");
+  const blocks: ArtifactBlock[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index];
+    if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+
+    if (/^\s*```/.test(line)) {
+      const codeLines: string[] = [];
+      index += 1;
+      while (index < lines.length && !/^\s*```\s*$/.test(lines[index])) {
+        codeLines.push(lines[index++]);
+      }
+      if (index < lines.length) index += 1;
+      blocks.push({ type: "code", text: codeLines.join("\n") });
+      continue;
+    }
+
+    const heading = line.match(/^\s{0,3}(#{1,4})\s+(.+?)\s*#*\s*$/);
+    if (heading) {
+      blocks.push({ type: "heading", depth: heading[1].length, text: heading[2] });
+      index += 1;
+      continue;
+    }
+
+    if (/^\s*>\s?/.test(line)) {
+      const quote: string[] = [];
+      while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+        quote.push(lines[index++].replace(/^\s*>\s?/, ""));
+      }
+      blocks.push({ type: "quote", text: quote.join(" ") });
+      continue;
+    }
+
+    const listItem = line.match(/^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/);
+    if (listItem) {
+      const ordered = Boolean(listItem[2]);
+      const items: string[] = [];
+      while (index < lines.length) {
+        const nextItem = lines[index].match(/^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/);
+        if (!nextItem || Boolean(nextItem[2]) !== ordered) break;
+        items.push(nextItem[3]);
+        index += 1;
+      }
+      blocks.push({ type: "list", ordered, items });
+      continue;
+    }
+
+    const paragraph: string[] = [line.trim()];
+    index += 1;
+    while (
+      index < lines.length
+      && lines[index].trim()
+      && !/^\s{0,3}(?:#{1,4}\s|```|>|(?:[-+*]|\d+[.)])\s)/.test(lines[index])
+    ) {
+      paragraph.push(lines[index++].trim());
+    }
+    blocks.push({ type: "paragraph", text: paragraph.join(" ") });
+  }
+
+  return blocks;
+}
+
+function renderMarkdownInline(text: string): ReactNode[] {
+  const tokenPattern = /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|`[^`]+`|\*\*.+?\*\*|\*[^*\n]+\*)/g;
+  return text.split(tokenPattern).map((token, index) => {
+    const link = token.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if (link) {
+      return <a key={index} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
+    }
+    if (token.startsWith("**") && token.endsWith("**")) {
+      return <strong key={index}>{token.slice(2, -2)}</strong>;
+    }
+    if (token.startsWith("*") && token.endsWith("*")) {
+      return <em key={index}>{token.slice(1, -1)}</em>;
+    }
+    if (token.startsWith("`") && token.endsWith("`")) {
+      return <code key={index}>{token.slice(1, -1)}</code>;
+    }
+    return <span key={index}>{token}</span>;
+  });
 }
 
 function statusClass(status: Run["status"]): string {

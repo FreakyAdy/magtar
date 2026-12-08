@@ -1,7 +1,7 @@
 .build-route {
   display: flex;
+  flex: 1 1 auto;
   min-height: 0;
-  height: 100%;
   overflow: hidden;
 }
 
@@ -16,20 +16,32 @@
 }
 
 .main-surface > :not([hidden]) {
-  min-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.main-surface > .build-route:not([hidden]) {
+.main-surface > .app-error {
+  flex: 0 0 auto;
+}
+
+.main-surface > .build-route:not([hidden]),
+.main-surface > .activity-route:not([hidden]),
+.main-surface > .chat-route:not([hidden]),
+.main-surface > .settings-route:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
-  height: 100%;
 }
 
 .chat-screen {
-  min-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .activity-panel {
-  min-height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .route-loading,

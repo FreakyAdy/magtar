@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_PROVIDER_PREFERENCES,
   type OpenAICompatibleSettings,
@@ -6,15 +6,20 @@ import {
 } from "./provider-settings";
 import "./settings-screen.css";
 
+const DEFAULT_OPENCODE_MODEL = "opencode/big-pickle";
+
 export interface SettingsScreenProps {
   selectedProvider: ProviderChoice;
   compatibleSettings: OpenAICompatibleSettings;
   apiKeyConfigured: boolean;
   desktopCredentialStore: boolean;
+  credentialStoreNote?: string;
   openCodeConnected: boolean;
   openCodeBusy: boolean;
   openCodeLabel: string;
   openCodeNotice: string;
+  openCodeModel?: string;
+  openCodeModels?: string[];
   onBack(): void;
   onSelectProvider(provider: ProviderChoice): Promise<void> | void;
   onSaveCompatibleSettings(settings: OpenAICompatibleSettings): Promise<void>;
@@ -23,7 +28,13 @@ export interface SettingsScreenProps {
   onTestCompatible(settings: OpenAICompatibleSettings): Promise<string>;
   onConnectOpenCode(): Promise<void>;
   onDisconnectOpenCode(): Promise<void>;
+  onChangeOpenCodeModel?(model: string): void;
 }
+
+const LOCAL_ENDPOINT_PRESETS = [
+  { label: "Ollama (11434)", endpoint: "http://127.0.0.1:11434/v1" },
+  { label: "LM Studio (1234)", endpoint: "http://127.0.0.1:1234/v1" },
+] as const;
 
 export function SettingsScreen(props: SettingsScreenProps) {
   const [form, setForm] = useState<OpenAICompatibleSettings>(props.compatibleSettings);
@@ -33,6 +44,14 @@ export function SettingsScreen(props: SettingsScreenProps) {
   const [error, setError] = useState("");
 
   useEffect(() => setForm(props.compatibleSettings), [props.compatibleSettings]);
+
+  const activeOpenCodeModel = props.openCodeModel?.trim() || DEFAULT_OPENCODE_MODEL;
+  const openCodeModelOptions = useMemo(() => {
+    const base = props.openCodeModels?.length
+      ? props.openCodeModels.map((item) => item.trim()).filter(Boolean)
+      : [DEFAULT_OPENCODE_MODEL];
+    return Array.from(new Set([DEFAULT_OPENCODE_MODEL, activeOpenCodeModel, ...base]));
+  }, [activeOpenCodeModel, props.openCodeModels]);
 
   const runAction = async (label: string, action: () => Promise<void>) => {
     setBusyAction(label);
@@ -47,6 +66,15 @@ export function SettingsScreen(props: SettingsScreenProps) {
       setBusyAction("");
     }
   };
+
+  const handleSelectOpenCode = () => runAction("select-opencode", async () => {
+    await props.onSelectProvider("opencode-acp");
+  });
+
+  const handleSelectCompatible = () => runAction("select-compatible", async () => {
+    await props.onSaveCompatibleSettings(form);
+    await props.onSelectProvider("openai-compatible");
+  });
 
   const handleSavePreferences = () => runAction("save", async () => {
     await props.onSaveCompatibleSettings(form);
@@ -82,11 +110,44 @@ export function SettingsScreen(props: SettingsScreenProps) {
               <p className="settings-screen__eyebrow">RECOMMENDED FOR TESTING</p>
               <h2 id="settings-opencode-title">OpenCode ACP</h2>
             </div>
-            <span className={`settings-status ${props.openCodeConnected ? "is-connected" : ""}`}>
-              {props.openCodeConnected ? "Connected" : "Not connected"}
-            </span>
+            <div className="settings-provider-card__pills">
+              {props.selectedProvider === "opencode-acp" && (
+                <span className="settings-status is-selected">Active</span>
+              )}
+              <span className={`settings-status ${props.openCodeConnected ? "is-connected" : ""}`}>
+                <span className="status-dot" aria-hidden="true" />
+                {props.openCodeConnected ? "Connected" : "Not connected"}
+              </span>
+            </div>
           </div>
-          <p>Starts OpenCode on this computer and selects Big Pickle for the current Magtar session. It uses the provider account already configured in OpenCode.</p>
+          <p>
+            Starts OpenCode on this computer and selects <code>{activeOpenCodeModel}</code> for the current Magtar session.
+            It uses the provider account already configured in OpenCode.
+          </p>
+
+          <div className="settings-opencode-model">
+            <label htmlFor="settings-opencode-model">
+              <span>OpenCode model</span>
+              <select
+                id="settings-opencode-model"
+                value={activeOpenCodeModel}
+                onChange={(event) => props.onChangeOpenCodeModel?.(event.target.value)}
+                disabled={!props.onChangeOpenCodeModel || props.openCodeBusy || Boolean(busyAction)}
+              >
+                {openCodeModelOptions.map((modelOption) => (
+                  <option key={modelOption} value={modelOption}>
+                    {modelOption}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <small>
+              {props.onChangeOpenCodeModel
+                ? "Select the model used when OpenCode ACP plans workflows."
+                : "Default OpenCode ACP model for this session."}
+            </small>
+          </div>
+
           {props.openCodeNotice && <p className="settings-provider-card__note">{props.openCodeNotice}</p>}
           <div className="settings-provider-card__actions">
             {props.openCodeConnected ? (
@@ -98,7 +159,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
                 {props.openCodeBusy || busyAction === "connect" ? "Connecting…" : "Connect OpenCode"}
               </button>
             )}
-            <button type="button" onClick={() => void props.onSelectProvider("opencode-acp")} disabled={!props.openCodeConnected || busyAction !== "" || props.selectedProvider === "opencode-acp"}>
+            <button type="button" onClick={() => void handleSelectOpenCode()} disabled={!props.openCodeConnected || Boolean(busyAction) || props.selectedProvider === "opencode-acp"}>
               {props.selectedProvider === "opencode-acp" ? "Selected" : "Use OpenCode"}
             </button>
             {props.openCodeConnected && <span className="settings-provider-card__model">{props.openCodeLabel}</span>}
@@ -112,10 +173,11 @@ export function SettingsScreen(props: SettingsScreenProps) {
               <h2 id="settings-compatible-title">OpenAI-compatible model</h2>
             </div>
             <span className={`settings-status ${props.selectedProvider === "openai-compatible" ? "is-connected" : ""}`}>
+              <span className="status-dot" aria-hidden="true" />
               {props.selectedProvider === "openai-compatible" ? "Selected" : "Optional"}
             </span>
           </div>
-          <p>Use Ollama, LM Studio, or a compatible HTTPS endpoint. Local models need no API key. Remote endpoints require a key saved in the desktop credential store.</p>
+          <p>Use Ollama, LM Studio, or a compatible HTTPS endpoint. Local models need no API key. Remote endpoints require a key saved locally on this device.</p>
 
           <div className="settings-form-grid">
             <label>
@@ -143,6 +205,24 @@ export function SettingsScreen(props: SettingsScreenProps) {
             </label>
           </div>
 
+          <div className="settings-endpoint-presets" role="group" aria-label="Local endpoint presets">
+            <span className="settings-endpoint-presets__label">Quick fill:</span>
+            {LOCAL_ENDPOINT_PRESETS.map((preset) => {
+              const isSelectedPreset = form.endpoint.trim().replace(/\/+$/, "") === preset.endpoint;
+              return (
+                <button
+                  key={preset.endpoint}
+                  type="button"
+                  className={`settings-preset-pill${isSelectedPreset ? " is-active" : ""}`}
+                  onClick={() => setForm({ ...form, endpoint: preset.endpoint })}
+                  disabled={Boolean(busyAction)}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="settings-key-field">
             <label htmlFor="settings-api-key">API key</label>
             <div className="settings-key-field__row">
@@ -151,22 +231,28 @@ export function SettingsScreen(props: SettingsScreenProps) {
                 type="password"
                 value={apiKeyDraft}
                 onChange={(event) => setApiKeyDraft(event.target.value)}
-                placeholder={props.apiKeyConfigured ? "Key saved in this device’s credential store" : "Optional for local models"}
+                placeholder={props.apiKeyConfigured ? "Key saved locally on this device" : "Optional for local models"}
                 autoComplete="new-password"
                 disabled={!props.desktopCredentialStore}
               />
               <button type="button" onClick={() => void handleSaveKey()} disabled={!props.desktopCredentialStore || !apiKeyDraft.trim() || Boolean(busyAction)}>
                 {busyAction === "key" ? "Saving…" : "Save key"}
               </button>
-              {props.apiKeyConfigured && <button type="button" onClick={() => void runAction("remove", props.onRemoveApiKey)} disabled={!props.desktopCredentialStore || Boolean(busyAction)}>
-                {busyAction === "remove" ? "Removing…" : "Remove"}
-              </button>}
+              {props.apiKeyConfigured && (
+                <button type="button" onClick={() => void runAction("remove", props.onRemoveApiKey)} disabled={!props.desktopCredentialStore || Boolean(busyAction)}>
+                  {busyAction === "remove" ? "Removing…" : "Remove"}
+                </button>
+              )}
             </div>
             <small>
-              {props.desktopCredentialStore
-                ? props.apiKeyConfigured ? "A key is saved. Magtar never displays or stores it in app settings." : "Saved to the operating system credential store. It is never written to browser storage."
-                : "API keys require Magtar Desktop. Browser preview supports local endpoints without a key."}
-              {props.desktopCredentialStore && " Magtar sends this key only to your configured HTTPS endpoint; local model requests omit it."}
+              {props.credentialStoreNote
+                ? props.credentialStoreNote
+                : props.desktopCredentialStore
+                  ? props.apiKeyConfigured
+                    ? "A key is saved. Saved locally on this device (never in browser localStorage)."
+                    : "Saved locally on this device (never in browser localStorage)."
+                  : "API keys require Magtar Desktop or the local runtime. Browser preview supports local endpoints without a key."}
+              {props.desktopCredentialStore && !props.credentialStoreNote && " Magtar sends this key only to your configured HTTPS endpoint; local model requests omit it."}
             </small>
           </div>
 
@@ -177,13 +263,17 @@ export function SettingsScreen(props: SettingsScreenProps) {
             <button type="button" onClick={() => void handleTest()} disabled={Boolean(busyAction) || !form.model.trim()}>
               {busyAction === "test" ? "Checking…" : "Test connection"}
             </button>
-            <button type="button" onClick={() => void props.onSelectProvider("openai-compatible")} disabled={Boolean(busyAction) || !form.model.trim() || props.selectedProvider === "openai-compatible"}>
+            <button type="button" onClick={() => void handleSelectCompatible()} disabled={Boolean(busyAction) || !form.model.trim() || props.selectedProvider === "openai-compatible"}>
               {props.selectedProvider === "openai-compatible" ? "Selected" : "Use this model"}
             </button>
           </div>
         </section>
 
-        {(notice || error) && <p className={`settings-feedback ${error ? "is-error" : "is-success"}`} role={error ? "alert" : "status"}>{error || notice}</p>}
+        {(notice || error) && (
+          <p className={`settings-feedback ${error ? "is-error" : "is-success"}`} role={error ? "alert" : "status"}>
+            {error || notice}
+          </p>
+        )}
       </div>
     </section>
   );

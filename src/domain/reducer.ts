@@ -1,4 +1,5 @@
 import type {
+  Agent,
   BuildAggregate,
   BuildEvent,
   Connection,
@@ -6,8 +7,10 @@ import type {
   EntityId,
   PlannedComponent,
   System,
+  Workflow,
   WorkflowNode,
 } from "./contracts";
+import { createEntityId, currentTimestamp } from "./ids";
 import { validateSystem } from "./validator";
 
 export class DomainEventError extends Error {
@@ -211,6 +214,112 @@ export interface NodePatch {
   config?: WorkflowNode["config"];
 }
 
+function withDraftWorkflow(
+  system: System,
+  workflowPatch: Partial<Pick<Workflow, "nodes" | "connections">>,
+  systemPatch: Partial<Pick<System, "permissions" | "agents">> = {},
+): System {
+  return {
+    ...system,
+    ...systemPatch,
+    status: "draft",
+    workflow: {
+      ...system.workflow,
+      ...workflowPatch,
+      status: "draft",
+    },
+    updatedAt: currentTimestamp(),
+  };
+}
+
+export function addSystemNode(
+  system: System,
+  node: WorkflowNode,
+  connectFromNodeId?: EntityId,
+): System {
+  if (system.workflow.nodes.some((existing) => existing.id === node.id)) {
+    throw new DomainEventError("DUPLICATE_NODE_ID", "A workflow step with this identifier already exists.");
+  }
+
+  let connections = system.workflow.connections;
+  if (connectFromNodeId !== undefined) {
+    const sourceNode = system.workflow.nodes.find((existing) => existing.id === connectFromNodeId);
+    if (!sourceNode) {
+      throw new DomainEventError("CONNECTION_NODE_MISSING", "The source workflow step does not exist.");
+    }
+    const sourcePort = sourceNode.outputs[0];
+    const targetPort = node.inputs[0];
+    if (sourcePort && targetPort) {
+      connections = [
+        ...connections,
+        {
+          id: createEntityId("connection"),
+          sourceNodeId: sourceNode.id,
+          sourcePortId: sourcePort.id,
+          targetNodeId: node.id,
+          targetPortId: targetPort.id,
+        },
+      ];
+    }
+  }
+
+  return withDraftWorkflow(system, {
+    nodes: [...system.workflow.nodes, node],
+    connections,
+  });
+}
+
+export function removeSystemNode(system: System, nodeId: EntityId): System {
+  if (!system.workflow.nodes.some((existing) => existing.id === nodeId)) {
+    throw new DomainEventError("NODE_NOT_FOUND", "The selected workflow step no longer exists.");
+  }
+
+  const nodes = system.workflow.nodes.filter((existing) => existing.id !== nodeId);
+  const connections = system.workflow.connections.filter(
+    (connection) => connection.sourceNodeId !== nodeId && connection.targetNodeId !== nodeId,
+  );
+  const permissions = system.permissions.filter((permission) => permission.nodeId !== nodeId);
+
+  return withDraftWorkflow(system, { nodes, connections }, { permissions });
+}
+
+export function connectSystemNodes(system: System, connection: Connection): System {
+  if (connection.sourceNodeId === connection.targetNodeId) {
+    return system;
+  }
+  assertConnection(system, connection);
+
+  const duplicate = system.workflow.connections.some(
+    (existing) =>
+      existing.id === connection.id
+      || (
+        existing.sourceNodeId === connection.sourceNodeId
+        && existing.sourcePortId === connection.sourcePortId
+        && existing.targetNodeId === connection.targetNodeId
+        && existing.targetPortId === connection.targetPortId
+      ),
+  );
+  if (duplicate) {
+    return system;
+  }
+
+  return withDraftWorkflow(system, {
+    connections: [...system.workflow.connections, connection],
+  });
+}
+
+export function disconnectSystemNodes(system: System, connectionId: EntityId): System {
+  const connections = system.workflow.connections.filter((connection) => connection.id !== connectionId);
+  if (connections.length === system.workflow.connections.length) {
+    return system;
+  }
+  return withDraftWorkflow(system, { connections });
+}
+
+export function updateSystemAgents(system: System, agents: Agent[]): System {
+  return withDraftWorkflow(system, {}, { agents: [...agents] });
+}
+
 export function patchSystemNode(system: System, nodeId: EntityId, patch: NodePatch): System {
   let changed = false;
   const nodes = system.workflow.nodes.map((node) => {
@@ -224,27 +333,15 @@ export function patchSystemNode(system: System, nodeId: EntityId, patch: NodePat
     };
   });
   if (!changed) throw new DomainEventError("NODE_NOT_FOUND", "The selected workflow step no longer exists.");
-  return {
-    ...system,
-    status: "draft",
-    workflow: { ...system.workflow, status: "draft", nodes },
-    updatedAt: new Date().toISOString(),
-  };
+  return withDraftWorkflow(system, { nodes });
 }
 
 export function moveSystemNode(system: System, nodeId: EntityId, position: WorkflowNode["position"]): System {
   const nodeExists = system.workflow.nodes.some((node) => node.id === nodeId);
   if (!nodeExists) throw new DomainEventError("NODE_NOT_FOUND", "The selected workflow step no longer exists.");
-  return {
-    ...system,
-    status: "draft",
-    workflow: {
-      ...system.workflow,
-      status: "draft",
-      nodes: system.workflow.nodes.map((node) => (node.id === nodeId ? { ...node, position } : node)),
-    },
-    updatedAt: new Date().toISOString(),
-  };
+  return withDraftWorkflow(system, {
+    nodes: system.workflow.nodes.map((node) => (node.id === nodeId ? { ...node, position } : node)),
+  });
 }
 
 function assertNever(value: never): never {

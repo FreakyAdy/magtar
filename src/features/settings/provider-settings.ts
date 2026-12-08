@@ -9,6 +9,7 @@ export interface OpenAICompatibleSettings {
 
 export interface ProviderPreferences {
   selectedProvider: ProviderChoice;
+  openCodeModel?: string;
   openaiCompatible: OpenAICompatibleSettings;
 }
 
@@ -19,6 +20,7 @@ export interface CompatibleChatMessage {
 
 export const DEFAULT_PROVIDER_PREFERENCES: ProviderPreferences = {
   selectedProvider: "opencode-acp",
+  openCodeModel: "opencode/big-pickle",
   openaiCompatible: {
     endpoint: "http://127.0.0.1:11434/v1",
     model: "",
@@ -37,6 +39,9 @@ export function loadProviderPreferences(storage: Pick<Storage, "getItem"> = loca
     const choice = parsed.selectedProvider;
     return {
       selectedProvider: choice === "openai-compatible" ? choice : "opencode-acp",
+      openCodeModel: typeof parsed.openCodeModel === "string" && parsed.openCodeModel.trim()
+        ? parsed.openCodeModel.trim()
+        : DEFAULT_PROVIDER_PREFERENCES.openCodeModel,
       openaiCompatible: {
         endpoint: typeof compatible?.endpoint === "string" ? compatible.endpoint : DEFAULT_PROVIDER_PREFERENCES.openaiCompatible.endpoint,
         model: typeof compatible?.model === "string" ? compatible.model : "",
@@ -53,6 +58,7 @@ export function saveProviderPreferences(
 ): void {
   const safePreferences: ProviderPreferences = {
     selectedProvider: preferences.selectedProvider,
+    openCodeModel: preferences.openCodeModel?.trim() || DEFAULT_PROVIDER_PREFERENCES.openCodeModel,
     openaiCompatible: {
       endpoint: preferences.openaiCompatible.endpoint.trim().replace(/\/+$/, ""),
       model: preferences.openaiCompatible.model.trim(),
@@ -61,31 +67,106 @@ export function saveProviderPreferences(
   storage.setItem(PREFERENCES_KEY, JSON.stringify(safePreferences));
 }
 
-export async function isApiKeyConfigured(): Promise<boolean> {
-  if (!isTauri()) return false;
-  return invoke<boolean>("settings_has_api_key");
+export interface ProviderRuntime {
+  isTauri?: boolean;
+  isDev?: boolean;
+  fetchImpl?: typeof fetch;
+  baseUrl?: string;
 }
 
-export async function storeApiKey(apiKey: string): Promise<void> {
-  if (!isTauri()) {
+function resolveRuntime(runtime?: ProviderRuntime) {
+  return {
+    tauri: runtime?.isTauri ?? isTauri(),
+    dev: runtime?.isDev ?? Boolean(import.meta.hot || (import.meta as { env?: { DEV?: boolean } }).env?.DEV),
+    fetchImpl: runtime?.fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)),
+    baseUrl: runtime?.baseUrl ?? "",
+  };
+}
+
+async function fetchDevCredentialsStatus(runtime: ReturnType<typeof resolveRuntime>): Promise<{ available: boolean; configured: boolean }> {
+  try {
+    const response = await runtime.fetchImpl(`${runtime.baseUrl}/__magtar/credentials/status`);
+    if (!response.ok) return { available: false, configured: false };
+    const data = await response.json() as { available?: unknown; configured?: unknown };
+    return {
+      available: data.available === true,
+      configured: data.configured === true,
+    };
+  } catch {
+    return { available: false, configured: false };
+  }
+}
+
+async function readProxyError(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = await response.json() as { error?: unknown };
+    if (typeof body.error === "string" && body.error.trim()) {
+      return body.error.trim();
+    }
+  } catch {
+    // Fall back to status-based error text.
+  }
+  return fallback;
+}
+
+export async function isCredentialStoreAvailable(runtime?: ProviderRuntime): Promise<boolean> {
+  const resolved = resolveRuntime(runtime);
+  if (resolved.tauri) return true;
+  if (!resolved.dev) return false;
+  const status = await fetchDevCredentialsStatus(resolved);
+  return status.available;
+}
+
+export async function isApiKeyConfigured(runtime?: ProviderRuntime): Promise<boolean> {
+  const resolved = resolveRuntime(runtime);
+  if (resolved.tauri) return invoke<boolean>("settings_has_api_key");
+  if (!resolved.dev) return false;
+  const status = await fetchDevCredentialsStatus(resolved);
+  return status.available && status.configured;
+}
+
+export async function storeApiKey(apiKey: string, runtime?: ProviderRuntime): Promise<void> {
+  const resolved = resolveRuntime(runtime);
+  if (!resolved.tauri && !resolved.dev) {
     throw new Error("API keys can only be saved in Magtar Desktop using the operating system credential store.");
   }
   const normalized = apiKey.trim();
   if (!normalized) throw new Error("Enter an API key before saving it.");
-  await invoke("settings_save_api_key", { apiKey: normalized });
+  if (resolved.tauri) {
+    await invoke("settings_save_api_key", { apiKey: normalized });
+    return;
+  }
+  const response = await resolved.fetchImpl(`${resolved.baseUrl}/__magtar/credentials`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ apiKey: normalized }),
+  });
+  if (!response.ok) {
+    throw new Error(await readProxyError(response, `Could not save the API key (HTTP ${response.status}).`));
+  }
 }
 
-export async function removeApiKey(): Promise<void> {
-  if (!isTauri()) {
+export async function removeApiKey(runtime?: ProviderRuntime): Promise<void> {
+  const resolved = resolveRuntime(runtime);
+  if (!resolved.tauri && !resolved.dev) {
     throw new Error("API keys can only be removed in Magtar Desktop using the operating system credential store.");
   }
-  await invoke("settings_remove_api_key");
+  if (resolved.tauri) {
+    await invoke("settings_remove_api_key");
+    return;
+  }
+  const response = await resolved.fetchImpl(`${resolved.baseUrl}/__magtar/credentials`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    throw new Error(await readProxyError(response, `Could not remove the API key (HTTP ${response.status}).`));
+  }
 }
 
 export async function completeOpenAICompatible(
   preferences: OpenAICompatibleSettings,
   messages: CompatibleChatMessage[],
-  options: { jsonMode?: boolean } = {},
+  options: { jsonMode?: boolean; runtime?: ProviderRuntime } = {},
 ): Promise<string> {
   const endpoint = validateEndpoint(preferences.endpoint);
   const model = preferences.model.trim();
@@ -94,7 +175,8 @@ export async function completeOpenAICompatible(
     throw new Error("The model request needs at least one non-empty message.");
   }
 
-  if (isTauri()) {
+  const resolved = resolveRuntime(options.runtime);
+  if (resolved.tauri) {
     return invoke<string>("settings_openai_compatible_completion", {
       endpoint,
       model,
@@ -103,14 +185,31 @@ export async function completeOpenAICompatible(
     });
   }
 
-  // Browser preview supports local endpoints without a secret. A configured API key is
-  // intentionally unavailable here because browser storage and JavaScript memory are not
-  // an acceptable place to keep credentials.
   if (!isLoopbackEndpoint(endpoint)) {
-    throw new Error("Browser preview can call local models only. Use Magtar Desktop for API keys or remote endpoints.");
+    if (!resolved.dev) {
+      throw new Error("Browser preview can call local models only. Use Magtar Desktop for API keys or remote endpoints.");
+    }
+    const proxyResponse = await resolved.fetchImpl(`${resolved.baseUrl}/__magtar/openai-completion`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        endpoint,
+        model,
+        messages,
+        jsonMode: options.jsonMode ?? false,
+      }),
+    });
+    if (!proxyResponse.ok) {
+      throw new Error(await readProxyError(proxyResponse, `Model proxy returned HTTP ${proxyResponse.status}.`));
+    }
+    const proxyResult = await proxyResponse.json() as { content?: unknown };
+    if (typeof proxyResult.content !== "string" || !proxyResult.content.trim()) {
+      throw new Error("The remote model returned no text.");
+    }
+    return proxyResult.content.trim();
   }
 
-  const response = await fetch(`${endpoint}/chat/completions`, {
+  const response = await resolved.fetchImpl(`${endpoint}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
