@@ -21,6 +21,8 @@ export interface AppShellProps {
   chatHistoryOpen: boolean;
   chatThreads: ChatThreadSummary[];
   activeChatThreadId: string | null;
+  selectedProvider?: "opencode-acp" | "openai-compatible";
+  localModelLabel?: string;
   openCodeConnected?: boolean;
   openCodeBusy?: boolean;
   openCodeLabel?: string;
@@ -56,6 +58,8 @@ export function AppShell({
   chatHistoryOpen,
   chatThreads,
   activeChatThreadId,
+  selectedProvider = "opencode-acp",
+  localModelLabel,
   openCodeConnected = false,
   openCodeBusy = false,
   openCodeLabel,
@@ -127,7 +131,17 @@ export function AppShell({
                 </span>
               </div>
             )}
-            {onQuickConnectOpenCode && (
+            {selectedProvider === "openai-compatible" && localModelLabel?.trim() ? (
+              <button
+                className="acp-quick-button is-connected"
+                type="button"
+                onClick={onOpenSettings}
+                title={`Local/API model active (${localModelLabel.trim()}). Click to manage in Settings.`}
+              >
+                <span className="acp-quick-button__dot" aria-hidden="true" />
+                <span className="acp-quick-button__text">{`Local · ${localModelLabel.trim()}`}</span>
+              </button>
+            ) : onQuickConnectOpenCode && (
               openCodeConnected ? (
                 <button
                   className="acp-quick-button is-connected"

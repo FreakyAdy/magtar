@@ -32,8 +32,9 @@ export interface SettingsScreenProps {
 }
 
 const LOCAL_ENDPOINT_PRESETS = [
-  { label: "Ollama (11434)", endpoint: "http://127.0.0.1:11434/v1" },
-  { label: "LM Studio (1234)", endpoint: "http://127.0.0.1:1234/v1" },
+  { label: "Ollama (11434)", endpoint: "http://127.0.0.1:11434/v1", defaultModel: "" },
+  { label: "LM Studio (1234)", endpoint: "http://127.0.0.1:1234/v1", defaultModel: "" },
+  { label: "llama.cpp (8001)", endpoint: "http://127.0.0.1:8001/v1", defaultModel: "inkling-2-mini-q4" },
 ] as const;
 
 export function SettingsScreen(props: SettingsScreenProps) {
@@ -230,7 +231,11 @@ export function SettingsScreen(props: SettingsScreenProps) {
                   key={preset.endpoint}
                   type="button"
                   className={`settings-preset-pill${isSelectedPreset ? " is-active" : ""}`}
-                  onClick={() => setForm({ ...form, endpoint: preset.endpoint })}
+                  onClick={() => setForm({
+                    ...form,
+                    endpoint: preset.endpoint,
+                    model: form.model.trim() ? form.model : preset.defaultModel,
+                  })}
                   disabled={Boolean(busyAction)}
                 >
                   {preset.label}

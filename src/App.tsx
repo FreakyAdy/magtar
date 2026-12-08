@@ -160,17 +160,28 @@ export default function App() {
           opened.systemRepository.listSystems(),
           openedChat.listThreads(),
         ]);
-        const [apiKeySaved, credentialAvailable] = await Promise.all([
+        const [apiKeySaved, credentialAvailable, localLlama] = await Promise.all([
           isApiKeyConfigured().catch(() => false),
           isCredentialStoreAvailable().catch(() => isTauri()),
+          detectRunningLocalLlamaServer(),
         ]);
         if (!active) return;
+        let resolvedPrefs = loadProviderPreferences();
+        if (localLlama && !localStorage.getItem("magtar.localModelAutoWired.v1")) {
+          resolvedPrefs = {
+            ...resolvedPrefs,
+            selectedProvider: "openai-compatible",
+            openaiCompatible: localLlama,
+          };
+          saveProviderPreferences(resolvedPrefs);
+          localStorage.setItem("magtar.localModelAutoWired.v1", "1");
+        }
         setRepositories(opened);
         setScheduleRepository(openedSchedules);
         setSystems(saved);
         setChatRepository(openedChat);
         setChatThreads(history);
-        setProviderPreferences(loadProviderPreferences());
+        setProviderPreferences(resolvedPrefs);
         setApiKeyConfigured(apiKeySaved);
         setDesktopCredentialStore(credentialAvailable);
       } catch (error) {
@@ -1756,6 +1767,8 @@ const handleRun = async () => {
       activeChatThreadId={activeChatThreadId}
       onSectionChange={handleSectionChange}
       onOpenSettings={handleOpenSettings}
+      selectedProvider={providerPreferences.selectedProvider}
+      localModelLabel={providerPreferences.openaiCompatible.model}
       openCodeConnected={providerConnected}
       openCodeBusy={providerBusy}
       openCodeLabel={providerLabel}
@@ -1790,6 +1803,7 @@ const handleRun = async () => {
               thread={activeChatThread}
               busy={chatBusy || providerBusy}
               selectedProvider={providerPreferences.selectedProvider}
+              localModelLabel={providerPreferences.openaiCompatible.model}
               openCodeConnected={providerConnected}
               openCodeBusy={providerBusy}
               openCodeLabel={providerLabel}
@@ -1976,6 +1990,26 @@ function defaultPurposeForKind(kind: NodeKind): string {
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+async function detectRunningLocalLlamaServer(): Promise<OpenAICompatibleSettings | null> {
+  const endpoint = "http://127.0.0.1:8001/v1";
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 900);
+    const response = await fetch(`${endpoint}/models`, { signal: controller.signal }).finally(() => {
+      window.clearTimeout(timer);
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as { data?: Array<{ id?: unknown }> };
+    const modelId = payload.data?.find((item) => typeof item?.id === "string" && item.id.trim())?.id;
+    if (typeof modelId === "string" && modelId.trim()) {
+      return { endpoint, model: modelId.trim() };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 function createBuildEvent<T extends BuildEvent["type"]>(

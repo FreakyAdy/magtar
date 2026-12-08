@@ -120,13 +120,15 @@ Open **`http://127.0.0.1:1420/`** in your browser.
 2. Start Magtar and click **Connect OpenCode** in the top navigation bar (or **Connect OpenCode in 1 click** on the Chat welcome screen).
 3. Once connected, the status badge switches to **`ACP · <model>`**. You can change the active OpenCode model (for example `opencode/big-pickle`, `opencode/nemotron-3.5-lightning-free`, or other configured models) anytime in **Settings**.
 
-### Using Ollama, LM Studio, or an API Key
+### Using Ollama, LM Studio, llama.cpp, or an API Key
 1. Click **⚙ Settings** in the top right (or **Use local or API model** on the Chat screen).
 2. Under **OpenAI-compatible model**:
-   - Click **Ollama (11434)** or **LM Studio (1234)** (or enter your HTTPS `/v1` base URL).
-   - Enter the model name (e.g. `qwen2.5-coder:14b`).
+   - Click **Ollama (11434)** (`http://127.0.0.1:11434/v1`), **LM Studio (1234)** (`http://127.0.0.1:1234/v1`), or **llama.cpp (8001)** (`http://127.0.0.1:8001/v1`, defaulting to `inkling-2-mini-q4`), or enter your HTTPS `/v1` base URL.
+   - Enter the model name (e.g. `inkling-2-mini-q4` or `qwen2.5-coder:14b`).
    - For remote HTTPS endpoints, paste your API key and click **Save key**.
 3. Click **Test connection**, then click **Use this model**.
+
+> **Automatic local model startup:** If `%LOCALAPPDATA%\Magtar\models\Inkling-2-Mini-UD-Q4_K_M.gguf` and `llama.cpp` (`llama-server`) are installed on Windows, `start-magtar.bat` starts `llama-server` on `http://127.0.0.1:8001/v1` automatically and Magtar wires `inkling-2-mini-q4` on first boot.
 
 ---
 

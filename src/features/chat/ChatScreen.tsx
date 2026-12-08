@@ -7,6 +7,7 @@ export interface ChatScreenProps {
   thread: ChatThread | null;
   busy: boolean;
   selectedProvider?: "opencode-acp" | "openai-compatible";
+  localModelLabel?: string;
   openCodeConnected?: boolean;
   openCodeBusy?: boolean;
   openCodeLabel?: string;
@@ -27,6 +28,7 @@ export function ChatScreen({
   thread,
   busy,
   selectedProvider = "opencode-acp",
+  localModelLabel,
   openCodeConnected = false,
   openCodeBusy = false,
   openCodeLabel,
@@ -122,7 +124,19 @@ export function ChatScreen({
           <div className="chat-screen__empty">
             <div className="chat-screen__empty-inner">
               <h2>What would you like to work through?</h2>
-              {onConnectOpenCode && (
+              {selectedProvider === "openai-compatible" && localModelLabel?.trim() ? (
+                <div className="chat-screen__connect-row" aria-label="Local model status">
+                  <span className="chat-screen__acp-ready">
+                    <span className="chat-screen__acp-dot" aria-hidden="true" />
+                    Local model active ({localModelLabel.trim()})
+                  </span>
+                  {onOpenSettings && (
+                    <button type="button" className="chat-screen__connect-alt" onClick={onOpenSettings}>
+                      Model settings
+                    </button>
+                  )}
+                </div>
+              ) : onConnectOpenCode && (
                 <div className="chat-screen__connect-row" aria-label="OpenCode connection status">
                   {openCodeConnected ? (
                     <span className="chat-screen__acp-ready">
