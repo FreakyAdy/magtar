@@ -39,6 +39,8 @@ export class OpenCodeAcpClient {
   private readonly pending = new Map<number, PendingRequest>();
   private nextId = 1;
   private sessionId = "";
+  private sessionModel = "";
+  private sessionUsed = false;
   private sessionCloseSupported = false;
   private workspacePath = "";
   private preferredModel = DEFAULT_OPENCODE_MODEL;
@@ -108,6 +110,9 @@ export class OpenCodeAcpClient {
   /** Starts a clean ACP conversation for one Magtar thread or Build request. */
   async resetSession(): Promise<void> {
     if (!this.connected) throw new Error("Connect OpenCode ACP before starting a conversation.");
+    if (!this.sessionUsed && this.sessionId && this.sessionModel === this.preferredModel) {
+      return;
+    }
     await this.createSession();
   }
 
@@ -127,6 +132,7 @@ export class OpenCodeAcpClient {
     this.outputChunks = [];
     this.outputChunkHandler = onChunk ?? null;
     this.lastPromptUpdateAt = Date.now();
+    this.sessionUsed = true;
     const requestId = this.nextId;
     const sessionId = this.sessionId;
     let checking = false;
@@ -216,6 +222,8 @@ export class OpenCodeAcpClient {
       const modeLabel = await this.selectPlanningMode(session);
       const { modelLabel, modelId, availableModels } = await this.selectPreferredModel(session);
       this.availableModels = availableModels;
+      this.sessionModel = modelId;
+      this.sessionUsed = false;
       return { modeLabel, modelLabel, modelId, availableModels };
     } catch (error) {
       this.sessionId = "";
