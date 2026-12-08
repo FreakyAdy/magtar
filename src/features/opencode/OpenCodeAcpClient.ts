@@ -45,6 +45,7 @@ export class OpenCodeAcpClient {
   private availableModels: string[] = [DEFAULT_OPENCODE_MODEL];
   private outputChunks: string[] | null = null;
   private outputChunkHandler: ((chunk: string) => void) | null = null;
+  private lastPromptUpdateAt = 0;
   private connected = false;
   private disconnecting = false;
   private onToolBlocked?: () => void;
@@ -125,17 +126,58 @@ export class OpenCodeAcpClient {
 
     this.outputChunks = [];
     this.outputChunkHandler = onChunk ?? null;
+    this.lastPromptUpdateAt = Date.now();
+    const requestId = this.nextId;
+    const sessionId = this.sessionId;
+    let checking = false;
+    const watchdogTimer = window.setInterval(() => {
+      if (checking || !this.pending.has(requestId)) return;
+      const idleMs = Date.now() - this.lastPromptUpdateAt;
+      if (idleMs >= 60_000) {
+        this.rejectPendingById(
+          requestId,
+          new Error(`OpenCode ACP stopped responding for ${this.preferredModel}. Try again or choose another model in Settings.`),
+        );
+        void this.cancelPrompt();
+        return;
+      }
+      if (idleMs >= 6_000 && (this.outputChunks?.length ?? 0) === 0 && !isTauri() && import.meta.hot) {
+        checking = true;
+        void fetchSessionLogError(sessionId)
+          .then((logError) => {
+            if (!logError || !this.pending.has(requestId)) return;
+            this.rejectPendingById(
+              requestId,
+              new Error(formatSessionFailureMessage(this.preferredModel, logError)),
+            );
+            void this.cancelPrompt();
+          })
+          .finally(() => {
+            checking = false;
+          });
+      }
+    }, 3_000);
+
     try {
       const result = await this.request(
         "session/prompt",
-        { sessionId: this.sessionId, prompt: [{ type: "text", text }] },
+        { sessionId, prompt: [{ type: "text", text }] },
         180_000,
       );
       if (result.stopReason === "cancelled") throw new Error("OpenCode cancelled the prompt.");
       const output = this.outputChunks.join("").trim();
       if (!output) throw new Error("OpenCode returned no text. Check its selected model and provider configuration.");
       return output;
+    } catch (error) {
+      if (!isTauri() && import.meta.hot && error instanceof Error && /timed out/i.test(error.message)) {
+        const logError = await fetchSessionLogError(sessionId);
+        if (logError) {
+          throw new Error(formatSessionFailureMessage(this.preferredModel, logError));
+        }
+      }
+      throw error;
     } finally {
+      window.clearInterval(watchdogTimer);
       this.outputChunks = null;
       this.outputChunkHandler = null;
     }
@@ -299,6 +341,7 @@ export class OpenCodeAcpClient {
     }
 
     if (message.method === "session/update") {
+      this.lastPromptUpdateAt = Date.now();
       const params = asObject(message.params);
       const update = asObject(params.update);
       if (update.sessionUpdate === "agent_message_chunk") {
@@ -321,6 +364,14 @@ export class OpenCodeAcpClient {
       : { outcome: "cancelled" };
     await this.transport?.write({ jsonrpc: "2.0", id: message.id, result: { outcome } }).catch(() => undefined);
     this.onToolBlocked?.();
+  }
+
+  private rejectPendingById(id: number, error: Error): void {
+    const pending = this.pending.get(id);
+    if (!pending) return;
+    window.clearTimeout(pending.timeout);
+    this.pending.delete(id);
+    pending.reject(error);
   }
 
   private failPending(error: Error): void {
@@ -438,4 +489,25 @@ function formatRpcError(error: { code?: number; message?: string; data?: unknown
   const errorName = typeof data.errorName === "string" ? data.errorName.trim() : "";
   const extra = [service && `service: ${service}`, errorName].filter(Boolean).join(", ");
   return extra ? `${base} (${extra})` : base;
+}
+
+async function fetchSessionLogError(sessionId: string): Promise<string | null> {
+  if (!sessionId) return null;
+  try {
+    const response = await fetch(`/__magtar/opencode-session-error?sessionId=${encodeURIComponent(sessionId)}`);
+    if (!response.ok) return null;
+    const payload = await response.json() as { found?: unknown; message?: unknown };
+    return payload.found === true && typeof payload.message === "string" && payload.message.trim()
+      ? payload.message.trim()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatSessionFailureMessage(model: string, rawError: string): string {
+  if (/free usage limit reached/i.test(rawError)) {
+    return `Free usage limit reached for ${model} in OpenCode. Switch to another OpenCode model (e.g. opencode/nemotron-3.5-lightning-free) or configure a local/API model in Settings.`;
+  }
+  return `OpenCode failed on ${model}: ${rawError}`;
 }

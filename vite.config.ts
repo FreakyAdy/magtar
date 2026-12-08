@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { lookup } from "node:dns/promises";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, chmodSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isIP, createConnection } from "node:net";
 import { homedir } from "node:os";
@@ -201,6 +201,13 @@ function magtarDevRuntimeBridge(): Plugin {
           if (method === "POST" && pathname === "/__magtar/openai-completion") {
             const body = await readJsonBody(req);
             await handleOpenAICompletionProxy(body, res);
+            return;
+          }
+          if (method === "GET" && pathname === "/__magtar/opencode-session-error") {
+            const requestUrl = new URL(req.url ?? pathname, "http://127.0.0.1");
+            const sessionId = (requestUrl.searchParams.get("sessionId") ?? "").trim();
+            const message = readRecentOpenCodeSessionError(sessionId);
+            sendJson(res, 200, message ? { found: true, message } : { found: false });
             return;
           }
 
@@ -1050,6 +1057,45 @@ function getMagtarDevDir(): string {
   const devDir = join(dataRoot, "Magtar", "dev");
   mkdirSync(devDir, { recursive: true });
   return devDir;
+}
+
+function readRecentOpenCodeSessionError(sessionId: string): string | null {
+  if (!/^[A-Za-z0-9_-]{4,80}$/.test(sessionId)) return null;
+  const xdgData = process.env.XDG_DATA_HOME?.trim();
+  const candidates = [
+    ...(xdgData ? [join(xdgData, "opencode", "log", "opencode.log")] : []),
+    join(homedir(), ".local", "share", "opencode", "log", "opencode.log"),
+  ];
+  const logPath = candidates.find((candidate) => existsSync(candidate));
+  if (!logPath) return null;
+
+  let fd: number | undefined;
+  try {
+    const size = statSync(logPath).size;
+    if (!size) return null;
+    const readBytes = Math.min(size, 32 * 1024);
+    const buffer = Buffer.alloc(readBytes);
+    fd = openSync(logPath, "r");
+    readSync(fd, buffer, 0, readBytes, size - readBytes);
+    const lines = buffer.toString("utf8").split(/\r?\n/);
+    const sessionNeedle = `session.id=${sessionId}`;
+    for (let index = lines.length - 1; index >= 0; index -= 1) {
+      const line = lines[index];
+      if (!line.includes("level=ERROR") || !line.includes(sessionNeedle)) continue;
+      const errMatch = line.match(/error\.error="([^"]+)"/) ?? line.match(/message="([^"]+)"/);
+      if (errMatch?.[1]?.trim()) {
+        return errMatch[1].trim();
+      }
+      return "OpenCode reported a model stream error for this session.";
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) {
+      try { closeSync(fd); } catch { /* ignore */ }
+    }
+  }
 }
 
 function getOpenCodeWorkspace(): string {

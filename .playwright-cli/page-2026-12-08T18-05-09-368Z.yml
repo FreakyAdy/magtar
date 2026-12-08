@@ -1,0 +1,462 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - link "Magtar home" [ref=e6] [cursor=pointer]:
+        - /url: "#chat"
+        - generic [aria-hidden] [ref=e7]: M
+        - generic [ref=e8]: MAGTAR
+      - button "Hide workspace sidebar" [expanded] [ref=e9] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e10]: «
+    - generic [ref=e11]:
+      - navigation "Primary sections" [ref=e12]:
+        - button "Chat" [ref=e13] [cursor=pointer]
+        - button "Build" [ref=e14] [cursor=pointer]
+      - generic [ref=e15]:
+        - button "ACP · nemotron-3.5-lightning-free" [ref=e140] [cursor=pointer]
+        - button "Open Settings" [active] [ref=e19] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e20]: ⚙
+          - text: Settings
+  - generic [ref=e21]:
+    - complementary "Workspace navigation" [ref=e22]:
+      - generic [ref=e69]:
+        - generic [ref=e70]: WORKSPACE
+        - button "Activity" [ref=e72] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e73]: ◷
+          - text: Activity
+      - generic [ref=e74]:
+        - generic [ref=e75]: SYSTEMS
+        - paragraph [ref=e77]: Saved systemsappear here.
+    - main "settings workspace" [ref=e78]:
+      - region "Settings" [ref=e80]:
+        - generic [ref=e81]:
+          - button "Back to workspace" [ref=e82] [cursor=pointer]:
+            - generic [aria-hidden] [ref=e83]: ←
+            - text: Back
+          - generic [ref=e84]:
+            - paragraph [ref=e85]: MAGTAR / PREFERENCES
+            - heading "Settings" [level=1] [ref=e86]
+            - paragraph [ref=e87]: Choose how Magtar plans systems. Your saved model settings stay on this device.
+        - generic [ref=e88]:
+          - region "OpenCode ACP" [ref=e89]:
+            - generic [ref=e90]:
+              - generic [ref=e91]:
+                - paragraph [ref=e92]: RECOMMENDED FOR TESTING
+                - heading "OpenCode ACP" [level=2] [ref=e93]
+              - generic [ref=e94]:
+                - generic [ref=e95]: Active
+                - generic [ref=e96]: Connected
+            - paragraph [ref=e98]:
+              - text: Starts OpenCode on this computer and selects
+              - code [ref=e99]: opencode/nemotron-3.5-lightning-free
+              - text: for the current Magtar session. It uses the provider account already configured in OpenCode.
+            - generic [ref=e100]:
+              - generic [ref=e101]:
+                - generic [ref=e102]: OpenCode model
+                - combobox "OpenCode model" [ref=e103]:
+                  - option "opencode/big-pickle"
+                  - option "opencode/nemotron-3.5-lightning-free" [selected]
+                  - option "opencode/deepseek-v4.1-flash-free"
+                  - option "opencode/flint-40b-free"
+                  - option "opencode/hy4-flash-free"
+                  - option "opencode/iceman-free"
+                  - option "opencode/mimo-v2.6-flash-free"
+                  - option "opencode/muse-ember-1.1-free"
+                  - option "opencode/nemotron-3.5-super-vl-free"
+                  - option "opencode/seaglass-alpha-free"
+                  - option "opencode/subq-savant-1.4-free"
+                  - option "opencode/tidepool-alpha-free"
+                  - option "opencode/tinsel-alpha-free"
+                  - option "agentrouter/claude-opus-4-6"
+                  - option "agentrouter/claude-opus-4-8"
+                  - option "agentrouter/claude-opus-5"
+                  - option "agentrouter/deepseek-v4-flash"
+                  - option "agentrouter/glm-5.3"
+                  - option "agentrouter/gpt-5.6-sol"
+                  - option "openrouter/~anthropic/claude-fable-latest"
+                  - option "openrouter/~anthropic/claude-haiku-latest"
+                  - option "openrouter/~anthropic/claude-opus-latest"
+                  - option "openrouter/~anthropic/claude-sonnet-latest"
+                  - option "openrouter/~deepseek/deepseek-flash-latest"
+                  - option "openrouter/~deepseek/deepseek-flash-latest:tee"
+                  - option "openrouter/~deepseek/deepseek-pro-latest"
+                  - option "openrouter/~deepseek/deepseek-v4-flash-latest"
+                  - option "openrouter/~google/gemini-carbon-latest"
+                  - option "openrouter/~google/gemini-flash-latest"
+                  - option "openrouter/~google/gemini-hydrogen-latest"
+                  - option "openrouter/~google/gemini-neon-latest"
+                  - option "openrouter/~google/gemini-pro-latest"
+                  - option "openrouter/~moonshotai/kimi-latest"
+                  - option "openrouter/~moonshotai/kimi-pro-latest"
+                  - option "openrouter/~openai/gpt-astra-latest"
+                  - option "openrouter/~openai/gpt-luna-latest"
+                  - option "openrouter/~openai/gpt-mini-latest"
+                  - option "openrouter/~openai/gpt-sol-latest"
+                  - option "openrouter/~openai/gpt-terra-latest"
+                  - option "openrouter/~x-ai/grok-latest"
+                  - option "openrouter/~z-ai/glm-flash-latest"
+                  - option "openrouter/~z-ai/glm-flash-latest:tee"
+                  - option "openrouter/~z-ai/glm-latest"
+                  - option "openrouter/aion-labs/aion-2.0"
+                  - option "openrouter/aion-labs/aion-3.0"
+                  - option "openrouter/aion-labs/aion-3.0-mini"
+                  - option "openrouter/aion-labs/aion-3.5"
+                  - option "openrouter/aion-labs/aion-3.5-mini"
+                  - option "openrouter/aion-labs/aion-rp-llama-3.1-8b"
+                  - option "openrouter/amazon/ergo-1.0"
+                  - option "openrouter/amazon/ergo-1.0:tee"
+                  - option "openrouter/amazon/nova-2-lite-v1"
+                  - option "openrouter/amazon/nova-lite-v1"
+                  - option "openrouter/amazon/nova-micro-v1"
+                  - option "openrouter/amazon/nova-pro-v1"
+                  - option "openrouter/anthropic/claude-fable-5"
+                  - option "openrouter/anthropic/claude-fable-5.1"
+                  - option "openrouter/anthropic/claude-fable-5.2"
+                  - option "openrouter/anthropic/claude-haiku-4.5"
+                  - option "openrouter/anthropic/claude-haiku-5.5"
+                  - option "openrouter/anthropic/claude-opus-4.1"
+                  - option "openrouter/anthropic/claude-opus-4.5"
+                  - option "openrouter/anthropic/claude-opus-4.6"
+                  - option "openrouter/anthropic/claude-opus-4.7"
+                  - option "openrouter/anthropic/claude-opus-4.8"
+                  - option "openrouter/anthropic/claude-opus-5"
+                  - option "openrouter/anthropic/claude-opus-5.5"
+                  - option "openrouter/anthropic/claude-sonnet-4.5"
+                  - option "openrouter/anthropic/claude-sonnet-4.6"
+                  - option "openrouter/anthropic/claude-sonnet-5"
+                  - option "openrouter/anthropic/claude-sonnet-5.5"
+                  - option "openrouter/baidu/ernie-5.5-flash-preview"
+                  - option "openrouter/baidu/ernie-light-dt-1.0-intl"
+                  - option "openrouter/bytedance-seed/seed-2-1-turbo"
+                  - option "openrouter/bytedance-seed/seed-2.0-lite"
+                  - option "openrouter/bytedance-seed/seed-2.0-mini"
+                  - option "openrouter/bytedance/ui-tars-1.5-7b"
+                  - option "openrouter/cognitivecomputations/dolphin-mistral-24b-venice-edition"
+                  - option "openrouter/cohere/command-a"
+                  - option "openrouter/cohere/command-a-plus"
+                  - option "openrouter/cohere/command-r-08-2024"
+                  - option "openrouter/cohere/command-r-plus-08-2024"
+                  - option "openrouter/cohere/command-r7b-12-2024"
+                  - option "openrouter/deepseek/deepseek-chat"
+                  - option "openrouter/deepseek/deepseek-chat-v3-0324"
+                  - option "openrouter/deepseek/deepseek-chat-v3.1"
+                  - option "openrouter/deepseek/deepseek-r1-0528"
+                  - option "openrouter/deepseek/deepseek-v3.1-terminus"
+                  - option "openrouter/deepseek/deepseek-v3.2"
+                  - option "openrouter/deepseek/deepseek-v3.2-exp"
+                  - option "openrouter/deepseek/deepseek-v4-flash"
+                  - option "openrouter/deepseek/deepseek-v4-flash-0731"
+                  - option "openrouter/deepseek/deepseek-v4-flash-vision-exp"
+                  - option "openrouter/deepseek/deepseek-v4-pro"
+                  - option "openrouter/deepseek/deepseek-v4-pro-0813"
+                  - option "openrouter/deepseek/deepseek-v4.1-flash"
+                  - option "openrouter/deepseek/deepseek-v4.1-flash-1017"
+                  - option "openrouter/deepseek/deepseek-v4.1-flash-1017:tee"
+                  - option "openrouter/elorian/glimpse"
+                  - option "openrouter/fireworks/ember-1"
+                  - option "openrouter/google/gemini-2.5-flash-image"
+                  - option "openrouter/google/gemini-2.5-pro-preview"
+                  - option "openrouter/google/gemini-3-flash-preview"
+                  - option "openrouter/google/gemini-3-pro-image"
+                  - option "openrouter/google/gemini-3-pro-image-preview"
+                  - option "openrouter/google/gemini-3.1-flash-image"
+                  - option "openrouter/google/gemini-3.1-flash-image-preview"
+                  - option "openrouter/google/gemini-3.1-flash-lite"
+                  - option "openrouter/google/gemini-3.1-flash-lite-image"
+                  - option "openrouter/google/gemini-3.1-flash-lite-preview"
+                  - option "openrouter/google/gemini-3.1-pro-preview"
+                  - option "openrouter/google/gemini-3.1-pro-preview-customtools"
+                  - option "openrouter/google/gemini-3.5-flash"
+                  - option "openrouter/google/gemini-3.5-flash-lite"
+                  - option "openrouter/google/gemini-3.6-flash"
+                  - option "openrouter/google/gemini-3.7-flash"
+                  - option "openrouter/google/gemini-3.8-flash"
+                  - option "openrouter/google/gemini-4-argon"
+                  - option "openrouter/google/gemini-4-carbon"
+                  - option "openrouter/google/gemini-4-hydrogen"
+                  - option "openrouter/google/gemini-4-neon"
+                  - option "openrouter/google/gemini-nano-banana-2.1"
+                  - option "openrouter/google/gemini-omni-1.1-flash"
+                  - option "openrouter/google/gemini-omni-1.2-flash"
+                  - option "openrouter/google/gemma-2-27b-it"
+                  - option "openrouter/google/gemma-3-12b-it"
+                  - option "openrouter/google/gemma-3-27b-it"
+                  - option "openrouter/google/gemma-3-4b-it"
+                  - option "openrouter/google/gemma-4-26b-a4b-it"
+                  - option "openrouter/google/gemma-4-26b-a4b-it:free"
+                  - option "openrouter/google/gemma-4-26b-a4b-it:tee"
+                  - option "openrouter/google/gemma-4-31b-it"
+                  - option "openrouter/google/gemma-4-31b-it:free"
+                  - option "openrouter/google/gemma-4-31b-it:tee"
+                  - option "openrouter/google/lyria-3-clip-preview"
+                  - option "openrouter/google/lyria-3-pro-preview"
+                  - option "openrouter/gryphe/mythomax-l2-13b"
+                  - option "openrouter/ibm-granite/granite-4.2-8b"
+                  - option "openrouter/inclusionai/ling-3.0-flash"
+                  - option "openrouter/inclusionai/ling-3.1-flash"
+                  - option "openrouter/inclusionai/ling-3.2-air"
+                  - option "openrouter/inclusionai/ling-3.2-flash"
+                  - option "openrouter/inclusionai/lingsante-3.1-air-vl"
+                  - option "openrouter/inference-net/schematron-v2-small"
+                  - option "openrouter/inference-net/schematron-v2-turbo"
+                  - option "openrouter/kt/midm-k-3.0-pro"
+                  - option "openrouter/liquid/lfm-2.5-24b-a2b"
+                  - option "openrouter/liquid/lfm-3-1.7b"
+                  - option "openrouter/liquid/lfm-3-1.7b:free"
+                  - option "openrouter/meta-llama/llama-3.1-70b-instruct"
+                  - option "openrouter/meta-llama/llama-3.1-8b-instruct"
+                  - option "openrouter/meta-llama/llama-3.2-3b-instruct"
+                  - option "openrouter/meta-llama/llama-3.3-70b-instruct"
+                  - option "openrouter/meta-llama/llama-4-maverick"
+                  - option "openrouter/meta-llama/llama-4-scout"
+                  - option "openrouter/meta-llama/llama-guard-4-12b"
+                  - option "openrouter/meta/muse-ember"
+                  - option "openrouter/meta/muse-glimmer-30b"
+                  - option "openrouter/meta/muse-spark-1.1"
+                  - option "openrouter/meta/muse-spark-1.2"
+                  - option "openrouter/meta/muse-spark-1.2-contributor"
+                  - option "openrouter/meta/muse-spark-1.3"
+                  - option "openrouter/meta/muse-spark-1.3-contributor"
+                  - option "openrouter/meta/muse-spark-open"
+                  - option "openrouter/meta/muse-wonder"
+                  - option "openrouter/minimax/minimax-m2.5"
+                  - option "openrouter/minimax/minimax-m2.7"
+                  - option "openrouter/minimax/minimax-m3"
+                  - option "openrouter/minimax/minimax-m3.1-flash"
+                  - option "openrouter/minimax/minimax-m4"
+                  - option "openrouter/mistralai/ministral-14b-2512"
+                  - option "openrouter/mistralai/ministral-3b-2512"
+                  - option "openrouter/mistralai/ministral-8b-2512"
+                  - option "openrouter/mistralai/mistral-large-2512"
+                  - option "openrouter/mistralai/mistral-large-4-0"
+                  - option "openrouter/mistralai/mistral-nemo"
+                  - option "openrouter/mistralai/mistral-small-24b-instruct-2501"
+                  - option "openrouter/mistralai/mistral-small-2603"
+                  - option "openrouter/mistralai/mistral-small-3.1-24b-instruct"
+                  - option "openrouter/mistralai/mistral-small-3.2-24b-instruct"
+                  - option "openrouter/mistralai/pixtral-large-2502"
+                  - option "openrouter/mistralai/voxtral-small-24b-2507"
+                  - option "openrouter/moonshotai/kimi-k2.5"
+                  - option "openrouter/moonshotai/kimi-k2.6"
+                  - option "openrouter/moonshotai/kimi-k2.7-code"
+                  - option "openrouter/moonshotai/kimi-k3"
+                  - option "openrouter/moonshotai/kimi-k3.1-pro"
+                  - option "openrouter/morph/morph-v3-fast"
+                  - option "openrouter/morph/morph-v3-large"
+                  - option "openrouter/motif-technologies/motif-3"
+                  - option "openrouter/nousresearch/hermes-4-405b"
+                  - option "openrouter/nvidia/nemotron-3-nano-30b-a3b"
+                  - option "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+                  - option "openrouter/nvidia/nemotron-3-super-120b-a12b"
+                  - option "openrouter/nvidia/nemotron-3-ultra-550b-a55b"
+                  - option "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+                  - option "openrouter/nvidia/nemotron-3.5-lightning"
+                  - option "openrouter/nvidia/nemotron-3.5-lightning:free"
+                  - option "openrouter/nvidia/nemotron-3.5-super-vl"
+                  - option "openrouter/nvidia/nemotron-3.5-super-vl:free"
+                  - option "openrouter/openai/gpt-4.1"
+                  - option "openrouter/openai/gpt-4.1-mini"
+                  - option "openrouter/openai/gpt-4.1-nano"
+                  - option "openrouter/openai/gpt-4o"
+                  - option "openrouter/openai/gpt-4o-2024-08-06"
+                  - option "openrouter/openai/gpt-4o-2024-11-20"
+                  - option "openrouter/openai/gpt-4o-mini"
+                  - option "openrouter/openai/gpt-4o-mini-2024-07-18"
+                  - option "openrouter/openai/gpt-5.1"
+                  - option "openrouter/openai/gpt-5.1-codex"
+                  - option "openrouter/openai/gpt-5.1-codex-max"
+                  - option "openrouter/openai/gpt-5.1-codex-mini"
+                  - option "openrouter/openai/gpt-5.2"
+                  - option "openrouter/openai/gpt-5.2-codex"
+                  - option "openrouter/openai/gpt-5.2-pro"
+                  - option "openrouter/openai/gpt-5.3-codex"
+                  - option "openrouter/openai/gpt-5.4"
+                  - option "openrouter/openai/gpt-5.4-image-2"
+                  - option "openrouter/openai/gpt-5.4-mini"
+                  - option "openrouter/openai/gpt-5.4-nano"
+                  - option "openrouter/openai/gpt-5.4-pro"
+                  - option "openrouter/openai/gpt-5.5"
+                  - option "openrouter/openai/gpt-5.5-pro"
+                  - option "openrouter/openai/gpt-5.6-luna"
+                  - option "openrouter/openai/gpt-5.6-luna-pro"
+                  - option "openrouter/openai/gpt-5.6-sol"
+                  - option "openrouter/openai/gpt-5.6-sol-pro"
+                  - option "openrouter/openai/gpt-5.6-terra"
+                  - option "openrouter/openai/gpt-5.6-terra-pro"
+                  - option "openrouter/openai/gpt-6-astra"
+                  - option "openrouter/openai/gpt-6-astra-pro"
+                  - option "openrouter/openai/gpt-6-luna"
+                  - option "openrouter/openai/gpt-6-luna-pro"
+                  - option "openrouter/openai/gpt-6-sol"
+                  - option "openrouter/openai/gpt-6-sol-pro"
+                  - option "openrouter/openai/gpt-6.1-sol"
+                  - option "openrouter/openai/gpt-6.1-sol-pro"
+                  - option "openrouter/openai/gpt-6.1-terra"
+                  - option "openrouter/openai/gpt-6.1-terra-pro"
+                  - option "openrouter/openai/gpt-6.2-astra"
+                  - option "openrouter/openai/gpt-6.2-astra-pro"
+                  - option "openrouter/openai/gpt-6.2-sol"
+                  - option "openrouter/openai/gpt-6.2-sol-pro"
+                  - option "openrouter/openai/gpt-audio"
+                  - option "openrouter/openai/gpt-audio-mini"
+                  - option "openrouter/openai/gpt-chat-latest"
+                  - option "openrouter/openai/gpt-oss-120b"
+                  - option "openrouter/openai/gpt-oss-20b"
+                  - option "openrouter/openai/gpt-oss-safeguard-20b"
+                  - option "openrouter/openrouter/auto"
+                  - option "openrouter/openrouter/free"
+                  - option "openrouter/openrouter/fusion"
+                  - option "openrouter/openrouter/pareto-code"
+                  - option "openrouter/particle-ai/particle-1"
+                  - option "openrouter/particle-ai/particle-1:free"
+                  - option "openrouter/perceptron/perceptron-mk1"
+                  - option "openrouter/perceptron/perceptron-mk1.5"
+                  - option "openrouter/perplexity/sonar"
+                  - option "openrouter/perplexity/sonar-deep-research"
+                  - option "openrouter/perplexity/sonar-pro"
+                  - option "openrouter/perplexity/sonar-pro-search"
+                  - option "openrouter/perplexity/sonar-reasoning-pro"
+                  - option "openrouter/prism-ml/ternary-bonsai-2-27b"
+                  - option "openrouter/prism-ml/ternary-bonsai-2-9b"
+                  - option "openrouter/qwen/qwen-2.5-72b-instruct"
+                  - option "openrouter/qwen/qwen-2.5-coder-32b-instruct"
+                  - option "openrouter/qwen/qwen-plus"
+                  - option "openrouter/qwen/qwen2.5-vl-72b-instruct"
+                  - option "openrouter/qwen/qwen3-14b"
+                  - option "openrouter/qwen/qwen3-235b-a22b-2507"
+                  - option "openrouter/qwen/qwen3-30b-a3b"
+                  - option "openrouter/qwen/qwen3-30b-a3b-instruct-2507"
+                  - option "openrouter/qwen/qwen3-32b"
+                  - option "openrouter/qwen/qwen3-coder"
+                  - option "openrouter/qwen/qwen3-coder-30b-a3b-instruct"
+                  - option "openrouter/qwen/qwen3-coder-flash"
+                  - option "openrouter/qwen/qwen3-coder-next"
+                  - option "openrouter/qwen/qwen3-next-80b-a3b-instruct"
+                  - option "openrouter/qwen/qwen3-vl-235b-a22b-instruct"
+                  - option "openrouter/qwen/qwen3-vl-30b-a3b-instruct"
+                  - option "openrouter/qwen/qwen3-vl-8b-instruct"
+                  - option "openrouter/qwen/qwen3.5-122b-a10b"
+                  - option "openrouter/qwen/qwen3.5-27b"
+                  - option "openrouter/qwen/qwen3.5-35b-a3b"
+                  - option "openrouter/qwen/qwen3.5-397b-a17b"
+                  - option "openrouter/qwen/qwen3.5-flash-02-23"
+                  - option "openrouter/qwen/qwen3.5-plus-02-15"
+                  - option "openrouter/qwen/qwen3.5-plus-20260420"
+                  - option "openrouter/qwen/qwen3.6-27b"
+                  - option "openrouter/qwen/qwen3.6-35b-a3b"
+                  - option "openrouter/qwen/qwen3.6-flash"
+                  - option "openrouter/qwen/qwen3.6-plus"
+                  - option "openrouter/qwen/qwen3.7-flash"
+                  - option "openrouter/qwen/qwen3.7-max"
+                  - option "openrouter/qwen/qwen3.7-plus"
+                  - option "openrouter/qwen/qwen3.8-2.4t-a95b"
+                  - option "openrouter/qwen/qwen3.8-27b"
+                  - option "openrouter/qwen/qwen3.8-flash"
+                  - option "openrouter/qwen/qwen3.8-max-0902"
+                  - option "openrouter/qwen/qwen3.8-max-prime"
+                  - option "openrouter/qwen/qwen3.8-omni-flash"
+                  - option "openrouter/qwen/qwen4-35b-a3b"
+                  - option "openrouter/qwen/qwen4-35b-a3b:tee"
+                  - option "openrouter/qwen/qwen4-max"
+                  - option "openrouter/radixark/daisyrose-27b"
+                  - option "openrouter/recursive/flint-v1.1:free"
+                  - option "openrouter/reflection/beam-1.0-501b-a23b"
+                  - option "openrouter/rekaai/reka-edge"
+                  - option "openrouter/rekaai/reka-flash-3"
+                  - option "openrouter/relace/relace-apply-3"
+                  - option "openrouter/relace/relace-search"
+                  - option "openrouter/ricursiveai/ripple-65b-preview"
+                  - option "openrouter/sakana/fugu-max"
+                  - option "openrouter/sakana/fugu-ultra"
+                  - option "openrouter/sakana/fugu-ultra-v2"
+                  - option "openrouter/sakana/sakana-namazu"
+                  - option "openrouter/scaledown/extract"
+                  - option "openrouter/scaledown/summarize"
+                  - option "openrouter/scaledown/toolcall:free"
+                  - option "openrouter/stepfun/step-3.7-flash"
+                  - option "openrouter/stepfun/step-5"
+                  - option "openrouter/tencent/hy-mt2-1.8b"
+                  - option "openrouter/tencent/hy-mt2-30b-a3b"
+                  - option "openrouter/tencent/hy-mt2-7b"
+                  - option "openrouter/tencent/hy3"
+                  - option "openrouter/tencent/hy4"
+                  - option "openrouter/tencent/hy4-flash"
+                  - option "openrouter/thedrummer/cydonia-24b-v4.1"
+                  - option "openrouter/thedrummer/skyfall-36b-v2"
+                  - option "openrouter/thedrummer/unslopnemo-12b"
+                  - option "openrouter/thinkingmachines/inkling"
+                  - option "openrouter/thinkingmachines/inkling-2-mini"
+                  - option "openrouter/thinkingmachines/inkling-2-mini:tee"
+                  - option "openrouter/thinkingmachines/inkling-2-small"
+                  - option "openrouter/thinkingmachines/inkling-small"
+                  - option "openrouter/tngtech/deepseek-r1t2-chimera"
+                  - option "openrouter/upstage/solar-mini-4-5"
+                  - option "openrouter/upstage/solar-pro-4-contributor"
+                  - option "openrouter/upstage/solar-pro4"
+                  - option "openrouter/writer/palmyra-x5"
+                  - option "openrouter/x-ai/grok-4.20"
+                  - option "openrouter/x-ai/grok-4.20-multi-agent"
+                  - option "openrouter/x-ai/grok-4.3"
+                  - option "openrouter/x-ai/grok-4.5"
+                  - option "openrouter/x-ai/grok-4.6"
+                  - option "openrouter/x-ai/grok-4.7"
+                  - option "openrouter/xiaomi/mimo-v2.6-flash"
+                  - option "openrouter/xiaomi/mimo-v2.6-flash-mopd"
+                  - option "openrouter/xiaomi/mimo-v2.6-pro"
+                  - option "openrouter/xiaomi/mimo-v2.6-pro-ultraspeed"
+                  - option "openrouter/z-ai/glm-4.5-air"
+                  - option "openrouter/z-ai/glm-4.6"
+                  - option "openrouter/z-ai/glm-4.6v"
+                  - option "openrouter/z-ai/glm-4.7"
+                  - option "openrouter/z-ai/glm-4.7-flash"
+                  - option "openrouter/z-ai/glm-5"
+                  - option "openrouter/z-ai/glm-5-turbo"
+                  - option "openrouter/z-ai/glm-5.1"
+                  - option "openrouter/z-ai/glm-5.1:tee"
+                  - option "openrouter/z-ai/glm-5.2"
+                  - option "openrouter/z-ai/glm-5.3"
+                  - option "openrouter/z-ai/glm-5.3-flash"
+                  - option "openrouter/z-ai/glm-5.3-flash:tee"
+                  - option "openrouter/z-ai/glm-5.3-flashx"
+                  - option "openrouter/z-ai/glm-5.3-flashx-legal"
+                  - option "openrouter/z-ai/glm-5.3-prime"
+                  - option "openrouter/z-ai/glm-5.4"
+                  - option "openrouter/z-ai/glm-5v-turbo"
+              - generic [ref=e104]: Select the model used when OpenCode ACP plans workflows.
+            - paragraph [ref=e105]: Connected in plan. Magtar runs local sample fixtures only unless adapters are approved.
+            - generic [ref=e106]:
+              - button "Disconnect" [ref=e107] [cursor=pointer]
+              - button "Selected" [disabled] [ref=e108]
+              - generic [ref=e109]: opencode/nemotron-3.5-lightning-free
+          - region "OpenAI-compatible model" [ref=e110]:
+            - generic [ref=e111]:
+              - generic [ref=e112]:
+                - paragraph [ref=e113]: LOCAL OR API-COMPATIBLE
+                - heading "OpenAI-compatible model" [level=2] [ref=e114]
+              - generic [ref=e115]: Optional
+            - paragraph [ref=e117]: Use Ollama, LM Studio, or a compatible HTTPS endpoint. Local models need no API key. Remote endpoints require a key saved locally on this device.
+            - generic [ref=e118]:
+              - generic [ref=e119]:
+                - generic [ref=e120]: API base URL
+                - textbox "API base URL For example, http://127.0.0.1:11434/v1" [ref=e121]:
+                  - /placeholder: http://127.0.0.1:11434/v1
+                  - text: http://127.0.0.1:11434/v1
+                - generic [ref=e122]: For example, http://127.0.0.1:11434/v1
+              - generic [ref=e123]:
+                - generic [ref=e124]: Model name
+                - textbox "Model name" [ref=e125]:
+                  - /placeholder: For example, qwen2.5-coder:14b
+            - group "Local endpoint presets" [ref=e126]:
+              - generic [ref=e127]: "Quick fill:"
+              - button "Ollama (11434)" [ref=e128] [cursor=pointer]
+              - button "LM Studio (1234)" [ref=e129] [cursor=pointer]
+            - generic [ref=e130]:
+              - generic [ref=e131]: API key
+              - generic [ref=e132]:
+                - textbox "API key" [ref=e133]:
+                  - /placeholder: Optional for local models
+                - button "Save key" [disabled] [ref=e134]
+              - generic [ref=e135]: Saved locally on this device (never in browser localStorage). Remote HTTPS requests run through Magtar's local dev server.
+            - generic [ref=e136]:
+              - button "Save model settings" [ref=e137] [cursor=pointer]
+              - button "Test connection" [disabled] [ref=e138]
+              - button "Use this model" [disabled] [ref=e139]

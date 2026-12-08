@@ -1,0 +1,60 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - link "Magtar home" [ref=e6] [cursor=pointer]:
+        - /url: "#chat"
+        - generic [aria-hidden] [ref=e7]: M
+        - generic [ref=e8]: MAGTAR
+      - button "Hide workspace sidebar" [expanded] [ref=e9] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e10]: «
+    - generic [ref=e11]:
+      - navigation "Primary sections" [ref=e12]:
+        - button "Chat" [ref=e13] [cursor=pointer]
+        - button "Build" [ref=e14] [cursor=pointer]
+      - generic [ref=e15]:
+        - button "ACP · nemotron-3.5-lightning-free" [ref=e140] [cursor=pointer]
+        - button "Open Settings" [ref=e19] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e20]: ⚙
+          - text: Settings
+  - generic [ref=e21]:
+    - complementary "Workspace navigation" [ref=e22]:
+      - region "Chat history" [ref=e141]:
+        - button "New chat" [ref=e142] [cursor=pointer]:
+          - generic [aria-hidden] [ref=e143]: +
+        - generic [ref=e145]:
+          - heading "Recent chats" [level=2] [ref=e146]
+          - generic [ref=e147]: "01"
+        - navigation "Recent chats" [ref=e152]:
+          - list [ref=e153]:
+            - listitem [ref=e154]:
+              - button "Compare internship and hackathon options for this m… Compare internship and hackathon options for this month 11:35 PM" [ref=e155] [cursor=pointer]:
+                - generic [ref=e156]: Compare internship and hackathon options for this m…
+                - generic [ref=e157]: Compare internship and hackathon options for this month
+                - time [ref=e158]: 11:35 PM
+              - button "Delete chat Compare internship and hackathon options for this m…" [ref=e159] [cursor=pointer]:
+                - generic [aria-hidden] [ref=e160]: ×
+      - button "Activity" [ref=e149] [cursor=pointer]:
+        - generic [aria-hidden] [ref=e150]: ◷
+        - text: Activity
+    - main "chat workspace" [ref=e151]:
+      - region "Chat" [ref=e38]:
+        - generic [ref=e40]:
+          - generic [ref=e41]:
+            - heading "Chat" [level=1] [ref=e42]
+            - generic "Compare internship and hackathon options for this m…" [ref=e161]
+          - button "Model settings" [ref=e43] [cursor=pointer]
+        - region "Conversation" [ref=e44]:
+          - log [ref=e162]:
+            - article [ref=e163]:
+              - paragraph [ref=e165]: Compare internship and hackathon options for this month
+            - article "Magtar is thinking" [ref=e166]:
+              - generic [aria-hidden] [ref=e167]: M
+              - generic [ref=e168]:
+                - paragraph [ref=e169]: Magtar
+                - paragraph [ref=e170]
+        - generic [ref=e56]:
+          - generic [ref=e57]:
+            - textbox "Message Magtar" [ref=e58]
+            - button "Magtar is responding" [disabled] [ref=e174]:
+              - generic [aria-hidden] [ref=e60]: ↑
+          - paragraph [ref=e61]: Enter to send · Shift+Enter for a new line
