@@ -3,7 +3,7 @@ import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { lookup } from "node:dns/promises";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { isIP } from "node:net";
+import { isIP, createConnection } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
@@ -67,65 +67,79 @@ function openCodeAcpDevBridge(): Plugin {
         }
         if (child && child.exitCode === null) {
           if (activeClient && activeClient.socket !== client.socket) {
-            client.send("magtar:opencode-error", { requestId, message: "OpenCode ACP is already active in another Magtar development tab. Close that tab or disconnect it first." });
+            const previousClient = activeClient;
+            stop();
+            previousClient.send("magtar:opencode-exit", { code: 0 });
+          } else {
+            activeClient = client;
+            client.send("magtar:opencode-started", { requestId, workspace });
             return;
           }
-          activeClient = client;
-          client.send("magtar:opencode-started", { requestId, workspace });
-          return;
         }
 
         activeClient = client;
         workspace = getOpenCodeWorkspace();
-        const isWindows = process.platform === "win32";
-        child = isWindows
-          ? spawn("cmd.exe", ["/d", "/s", "/c", "opencode acp"], {
-              cwd: workspace,
-              stdio: "pipe",
-              windowsHide: true,
-            })
-          : spawn("opencode", ["acp"], { cwd: workspace, stdio: "pipe" });
+        void buildOpenCodeChildEnv().then((childEnv) => {
+          if (activeClient?.socket !== client.socket) return;
+          if (child && child.exitCode === null) return;
+          const isWindows = process.platform === "win32";
+          child = isWindows
+            ? spawn("cmd.exe", ["/d", "/s", "/c", "opencode acp"], {
+                cwd: workspace,
+                env: childEnv,
+                stdio: "pipe",
+                windowsHide: true,
+              })
+            : spawn("opencode", ["acp"], { cwd: workspace, env: childEnv, stdio: "pipe" });
 
-        const started = child;
-        stdoutBuffer = "";
-        started.stdout.on("data", (chunk: Buffer) => {
-          stdoutBuffer += chunk.toString("utf8");
-          let newlineIndex = stdoutBuffer.indexOf("\n");
-          while (newlineIndex >= 0) {
-            const line = stdoutBuffer.slice(0, newlineIndex).trim();
-            stdoutBuffer = stdoutBuffer.slice(newlineIndex + 1);
-            if (line) publish("magtar:opencode-line", { line });
-            newlineIndex = stdoutBuffer.indexOf("\n");
-          }
-        });
-        let stderrBuffer = "";
-        started.stderr.on("data", (chunk: Buffer) => {
-          // Keep the pipe drained and capture short startup diagnostics if it exits immediately.
-          if (stderrBuffer.length < 400) {
-            stderrBuffer += chunk.toString("utf8");
-          }
-        });
-        started.on("error", () => {
-          publish("magtar:opencode-error", { requestId, message: "Could not start OpenCode ACP. Check that opencode is installed and on PATH." });
-          if (child === started) child = undefined;
-          if (activeClient === client) activeClient = undefined;
-        });
-        started.on("exit", (code) => {
-          if (child === started) child = undefined;
-          if (activeClient === client) {
-            if (code && code !== 0 && stderrBuffer.trim()) {
-              publish("magtar:opencode-error", { requestId, message: stderrBuffer.trim().split(/\r?\n/)[0] });
-            }
-            publish("magtar:opencode-exit", { code });
-            activeClient = undefined;
-          }
+          const started = child;
           stdoutBuffer = "";
+          started.stdout.on("data", (chunk: Buffer) => {
+            stdoutBuffer += chunk.toString("utf8");
+            let newlineIndex = stdoutBuffer.indexOf("\n");
+            while (newlineIndex >= 0) {
+              const line = stdoutBuffer.slice(0, newlineIndex).trim();
+              stdoutBuffer = stdoutBuffer.slice(newlineIndex + 1);
+              if (line) publish("magtar:opencode-line", { line });
+              newlineIndex = stdoutBuffer.indexOf("\n");
+            }
+          });
+          let stderrBuffer = "";
+          started.stderr.on("data", (chunk: Buffer) => {
+            // Keep the pipe drained and capture short startup diagnostics if it exits immediately.
+            if (stderrBuffer.length < 400) {
+              stderrBuffer += chunk.toString("utf8");
+            }
+          });
+          started.on("error", () => {
+            publish("magtar:opencode-error", { requestId, message: "Could not start OpenCode ACP. Check that opencode is installed and on PATH." });
+            if (child === started) child = undefined;
+            if (activeClient === client) activeClient = undefined;
+          });
+          started.on("exit", (code) => {
+            if (child === started) child = undefined;
+            if (activeClient === client) {
+              if (code && code !== 0) {
+                const rawError = stderrBuffer.trim();
+                const missingCli = code === 9009 || /is not recognized|not found|enoent/i.test(rawError);
+                const message = missingCli
+                  ? 'OpenCode CLI was not found on PATH. Install OpenCode (https://opencode.ai) and sign in with "opencode auth login", or configure a local/API model in Settings.'
+                  : rawError.split(/\r?\n/)[0];
+                if (message) {
+                  publish("magtar:opencode-error", { requestId, message });
+                }
+              }
+              publish("magtar:opencode-exit", { code });
+              activeClient = undefined;
+            }
+            stdoutBuffer = "";
+          });
+          setTimeout(() => {
+            if (child === started && started.exitCode === null && started.pid) {
+              if (activeClient === client) client.send("magtar:opencode-started", { requestId, workspace });
+            }
+          }, 120);
         });
-        setTimeout(() => {
-          if (child === started && started.exitCode === null && started.pid) {
-            if (activeClient === client) client.send("magtar:opencode-started", { requestId, workspace });
-          }
-        }, 120);
       });
 
       viteServer.ws.on("magtar:opencode-write", ({ payload }: { payload: unknown }, client) => {
@@ -1042,6 +1056,49 @@ function getOpenCodeWorkspace(): string {
   const workspace = join(getMagtarDevDir(), "acp-workspace");
   mkdirSync(workspace, { recursive: true });
   return workspace;
+}
+
+async function buildOpenCodeChildEnv(): Promise<NodeJS.ProcessEnv> {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  const proxyKeys = ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"];
+  for (const key of proxyKeys) {
+    const raw = env[key];
+    if (!raw) continue;
+    try {
+      const parsed = new URL(raw);
+      const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      if (host === "127.0.0.1" || host === "localhost" || host === "::1") {
+        const port = Number(parsed.port) || (parsed.protocol === "https:" ? 443 : 80);
+        const alive = await checkTcpPortOpen(host, port, 300);
+        if (!alive) delete env[key];
+      }
+    } catch {
+      // Leave non-URL proxy values untouched.
+    }
+  }
+  const existingNoProxy = (env.NO_PROXY ?? env.no_proxy ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const merged = Array.from(new Set([...existingNoProxy, "127.0.0.1", "localhost", "::1"])).join(",");
+  env.NO_PROXY = merged;
+  env.no_proxy = merged;
+  return env;
+}
+
+function checkTcpPortOpen(host: string, port: number, timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = createConnection({ host, port });
+    const finish = (open: boolean) => {
+      socket.removeAllListeners();
+      socket.destroy();
+      resolve(open);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once("connect", () => finish(true));
+    socket.once("timeout", () => finish(false));
+    socket.once("error", () => finish(false));
+  });
 }
 
 export default defineConfig({

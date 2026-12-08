@@ -6,6 +6,11 @@ import "./chat-screen.css";
 export interface ChatScreenProps {
   thread: ChatThread | null;
   busy: boolean;
+  selectedProvider?: "opencode-acp" | "openai-compatible";
+  openCodeConnected?: boolean;
+  openCodeBusy?: boolean;
+  openCodeLabel?: string;
+  onConnectOpenCode?(): void | Promise<void>;
   onSubmitMessage(prompt: string, threadId: string | null): void | Promise<void>;
   onOpenBuild(request: OpenBuildRequest): void;
   onBackToHistory?(): void;
@@ -21,6 +26,11 @@ const STARTER_PROMPTS = [
 export function ChatScreen({
   thread,
   busy,
+  selectedProvider = "opencode-acp",
+  openCodeConnected = false,
+  openCodeBusy = false,
+  openCodeLabel,
+  onConnectOpenCode,
   onSubmitMessage,
   onOpenBuild,
   onBackToHistory,
@@ -112,6 +122,32 @@ export function ChatScreen({
           <div className="chat-screen__empty">
             <div className="chat-screen__empty-inner">
               <h2>What would you like to work through?</h2>
+              {onConnectOpenCode && (
+                <div className="chat-screen__connect-row" aria-label="OpenCode connection status">
+                  {openCodeConnected ? (
+                    <span className="chat-screen__acp-ready">
+                      <span className="chat-screen__acp-dot" aria-hidden="true" />
+                      OpenCode ACP connected{openCodeLabel ? ` (${openCodeLabel})` : ""}
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="chat-screen__connect-acp"
+                        disabled={openCodeBusy || isBusy}
+                        onClick={() => { void onConnectOpenCode(); }}
+                      >
+                        {openCodeBusy ? "Connecting OpenCode…" : selectedProvider === "opencode-acp" ? "Connect OpenCode in 1 click" : "Switch & Connect OpenCode"}
+                      </button>
+                      {onOpenSettings && (
+                        <button type="button" className="chat-screen__connect-alt" onClick={onOpenSettings}>
+                          Use local or API model
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
               <div className="chat-screen__starters" role="group" aria-label="Example prompts">
                 {STARTER_PROMPTS.map((starter) => (
                   <button

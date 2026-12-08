@@ -151,17 +151,33 @@ export function SettingsScreen(props: SettingsScreenProps) {
           {props.openCodeNotice && <p className="settings-provider-card__note">{props.openCodeNotice}</p>}
           <div className="settings-provider-card__actions">
             {props.openCodeConnected ? (
-              <button type="button" onClick={() => void runAction("disconnect", props.onDisconnectOpenCode)} disabled={props.openCodeBusy || Boolean(busyAction)}>
-                {props.openCodeBusy || busyAction === "disconnect" ? "Disconnecting…" : "Disconnect"}
-              </button>
+              <>
+                <button type="button" onClick={() => void runAction("disconnect", props.onDisconnectOpenCode)} disabled={props.openCodeBusy || Boolean(busyAction)}>
+                  {props.openCodeBusy || busyAction === "disconnect" ? "Disconnecting…" : "Disconnect"}
+                </button>
+                <button type="button" onClick={() => void handleSelectOpenCode()} disabled={Boolean(busyAction) || props.selectedProvider === "opencode-acp"}>
+                  {props.selectedProvider === "opencode-acp" ? "Selected" : "Use OpenCode"}
+                </button>
+              </>
             ) : (
-              <button type="button" className="settings-primary" onClick={() => void runAction("connect", props.onConnectOpenCode)} disabled={props.openCodeBusy || Boolean(busyAction)}>
-                {props.openCodeBusy || busyAction === "connect" ? "Connecting…" : "Connect OpenCode"}
+              <button
+                type="button"
+                className="settings-primary"
+                onClick={() => void runAction("connect", async () => {
+                  await props.onConnectOpenCode();
+                  if (props.selectedProvider !== "opencode-acp") {
+                    await props.onSelectProvider("opencode-acp");
+                  }
+                })}
+                disabled={props.openCodeBusy || Boolean(busyAction)}
+              >
+                {props.openCodeBusy || busyAction === "connect"
+                  ? "Connecting…"
+                  : props.selectedProvider === "opencode-acp"
+                    ? "Connect OpenCode"
+                    : "Connect & Use OpenCode"}
               </button>
             )}
-            <button type="button" onClick={() => void handleSelectOpenCode()} disabled={!props.openCodeConnected || Boolean(busyAction) || props.selectedProvider === "opencode-acp"}>
-              {props.selectedProvider === "opencode-acp" ? "Selected" : "Use OpenCode"}
-            </button>
             {props.openCodeConnected && <span className="settings-provider-card__model">{props.openCodeLabel}</span>}
           </div>
         </section>

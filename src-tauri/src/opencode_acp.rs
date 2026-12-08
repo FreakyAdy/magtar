@@ -68,6 +68,17 @@ pub fn opencode_acp_start(app: AppHandle, state: State<'_, OpenCodeAcpState>) ->
         command
     };
 
+    let existing_no_proxy = std::env::var("NO_PROXY")
+        .or_else(|_| std::env::var("no_proxy"))
+        .unwrap_or_default();
+    let merged_no_proxy = if existing_no_proxy.trim().is_empty() {
+        "127.0.0.1,localhost,::1".to_string()
+    } else {
+        format!("{existing_no_proxy},127.0.0.1,localhost,::1")
+    };
+    command.env("NO_PROXY", &merged_no_proxy);
+    command.env("no_proxy", &merged_no_proxy);
+
     let mut child = command
         .current_dir(&workspace)
         .stdin(Stdio::piped())

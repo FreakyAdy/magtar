@@ -286,6 +286,22 @@ export default function App() {
     }
   };
 
+  const handleQuickConnectOpenCode = async () => {
+    if (providerBusy || providerConnected) return;
+    setErrorMessage("");
+    try {
+      await handleConnectOpenCode();
+      const latestPrefs = loadProviderPreferences();
+      if (latestPrefs.selectedProvider !== "opencode-acp") {
+        const nextPreferences = { ...latestPrefs, selectedProvider: "opencode-acp" as const };
+        saveProviderPreferences(nextPreferences);
+        setProviderPreferences(nextPreferences);
+      }
+    } catch (error) {
+      setErrorMessage(`Could not connect to OpenCode ACP: ${errorText(error)}`);
+    }
+  };
+
   const handleDisconnectOpenCode = async () => {
     if (providerBusy) return;
     setProviderBusy(true);
@@ -1740,6 +1756,10 @@ const handleRun = async () => {
       activeChatThreadId={activeChatThreadId}
       onSectionChange={handleSectionChange}
       onOpenSettings={handleOpenSettings}
+      openCodeConnected={providerConnected}
+      openCodeBusy={providerBusy}
+      openCodeLabel={providerLabel}
+      onQuickConnectOpenCode={() => { void handleQuickConnectOpenCode(); }}
       onSelectSystem={handleSelectSystem}
       onDuplicateSystem={(systemId) => { void handleDuplicateSystem(systemId); }}
       onNewChat={handleNewChat}
@@ -1769,6 +1789,11 @@ const handleRun = async () => {
             <ChatScreen
               thread={activeChatThread}
               busy={chatBusy || providerBusy}
+              selectedProvider={providerPreferences.selectedProvider}
+              openCodeConnected={providerConnected}
+              openCodeBusy={providerBusy}
+              openCodeLabel={providerLabel}
+              onConnectOpenCode={handleQuickConnectOpenCode}
               onSubmitMessage={handleChatSubmit}
               onOpenBuild={handleOpenBuildFromChat}
               onBackToHistory={() => setChatHistoryOpen((open) => !open)}

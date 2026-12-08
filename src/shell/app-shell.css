@@ -159,6 +159,64 @@
   background: rgb(255 255 255 / 4%);
 }
 
+.acp-quick-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  max-width: 210px;
+  padding: 5px 11px;
+  border: 1px solid rgb(255 106 26 / 52%);
+  border-radius: 999px;
+  background: rgb(255 106 26 / 12%);
+  color: var(--shell-text);
+  font: 600 11.5px/1 var(--font-mono, Consolas, monospace);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.acp-quick-button:hover:not(:disabled),
+.acp-quick-button:focus-visible {
+  border-color: var(--shell-accent);
+  background: rgb(255 106 26 / 22%);
+}
+
+.acp-quick-button:disabled {
+  opacity: 0.72;
+  cursor: progress;
+}
+
+.acp-quick-button.is-connected {
+  border-color: rgb(99 230 226 / 42%);
+  background: rgb(99 230 226 / 10%);
+  color: var(--shell-active);
+}
+
+.acp-quick-button.is-connected:hover:not(:disabled),
+.acp-quick-button.is-connected:focus-visible {
+  border-color: var(--shell-active);
+  background: rgb(99 230 226 / 18%);
+}
+
+.acp-quick-button__dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--shell-accent);
+}
+
+.acp-quick-button.is-connected .acp-quick-button__dot {
+  background: var(--shell-active);
+}
+
+.acp-quick-button__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .primary-nav {
   display: flex;
   justify-self: center;
@@ -610,12 +668,13 @@
 
   .primary-nav {
     justify-self: auto;
+    min-width: 0;
   }
 
   .primary-nav__item {
-    min-width: 74px;
+    min-width: 60px;
     justify-content: center;
-    padding: 0 10px;
+    padding: 0 8px;
   }
 
   .workspace-frame,
@@ -656,6 +715,24 @@
 
   .settings-button span {
     font-size: 17px;
+  }
+
+  .acp-quick-button {
+    min-height: 28px;
+    max-width: 138px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+}
+
+@media (max-width: 520px) {
+  .brand-word {
+    display: none;
+  }
+
+  .primary-nav__item {
+    min-width: 54px;
+    padding: 0 8px;
   }
 }
 

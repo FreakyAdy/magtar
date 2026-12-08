@@ -21,15 +21,25 @@ export interface AppShellProps {
   chatHistoryOpen: boolean;
   chatThreads: ChatThreadSummary[];
   activeChatThreadId: string | null;
+  openCodeConnected?: boolean;
+  openCodeBusy?: boolean;
+  openCodeLabel?: string;
   children: ReactNode;
   onSectionChange(section: AppSection): void;
   onOpenSettings(): void;
+  onQuickConnectOpenCode?(): void;
   onSelectSystem(systemId: string): void;
   onCloseChatHistory(): void;
   onNewChat(): void;
   onSelectChat(threadId: string): void;
   onDeleteChat?(threadId: string): void;
   onDuplicateSystem?(systemId: string): void;
+}
+
+function formatAcpBadgeLabel(label?: string): string {
+  const trimmed = label?.trim() || "Ready";
+  const short = trimmed.includes("/") ? trimmed.split("/").slice(1).join("/") : trimmed;
+  return `ACP · ${short}`;
 }
 
 const primarySections: Array<{ id: AppSection; label: string }> = [
@@ -46,9 +56,13 @@ export function AppShell({
   chatHistoryOpen,
   chatThreads,
   activeChatThreadId,
+  openCodeConnected = false,
+  openCodeBusy = false,
+  openCodeLabel,
   children,
   onSectionChange,
   onOpenSettings,
+  onQuickConnectOpenCode,
   onSelectSystem,
   onCloseChatHistory,
   onNewChat,
@@ -112,6 +126,30 @@ export function AppShell({
                   {systemStatus}
                 </span>
               </div>
+            )}
+            {onQuickConnectOpenCode && (
+              openCodeConnected ? (
+                <button
+                  className="acp-quick-button is-connected"
+                  type="button"
+                  onClick={onOpenSettings}
+                  title={`OpenCode ACP connected (${openCodeLabel || "Ready"}). Click to switch model or provider.`}
+                >
+                  <span className="acp-quick-button__dot" aria-hidden="true" />
+                  <span className="acp-quick-button__text">{formatAcpBadgeLabel(openCodeLabel)}</span>
+                </button>
+              ) : (
+                <button
+                  className="acp-quick-button"
+                  type="button"
+                  onClick={onQuickConnectOpenCode}
+                  disabled={openCodeBusy}
+                  title="Connect OpenCode ACP in one click"
+                >
+                  <span className="acp-quick-button__dot" aria-hidden="true" />
+                  <span className="acp-quick-button__text">{openCodeBusy ? "Connecting…" : "Connect OpenCode"}</span>
+                </button>
+              )
             )}
             <button className="settings-button" type="button" onClick={onOpenSettings} aria-label="Open Settings">
               <span aria-hidden="true">⚙</span>

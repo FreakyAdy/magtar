@@ -226,7 +226,13 @@ export class OpenCodeAcpClient {
     const choices = Array.isArray(modelOption.options) ? modelOption.options.map(asObject) : [];
     const availableModels = choices
       .map((option) => option.value)
-      .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+      .sort((a, b) => {
+        const aOpenCode = a.startsWith("opencode/") ? 0 : 1;
+        const bOpenCode = b.startsWith("opencode/") ? 0 : 1;
+        if (aOpenCode !== bOpenCode) return aOpenCode - bOpenCode;
+        return a.localeCompare(b);
+      });
     const selected = choices.find((option) => option.value === this.preferredModel)
       ?? choices.find((option) => option.value === DEFAULT_OPENCODE_MODEL);
     if (!selected || typeof selected.value !== "string") {
@@ -287,7 +293,7 @@ export class OpenCodeAcpClient {
       if (!pending) return;
       window.clearTimeout(pending.timeout);
       this.pending.delete(message.id);
-      if (message.error) pending.reject(new Error(message.error.message ?? "OpenCode ACP returned an error."));
+      if (message.error) pending.reject(new Error(formatRpcError(message.error)));
       else pending.resolve(asObject(message.result));
       return;
     }
@@ -423,4 +429,13 @@ function asObject(value: unknown): RpcObject {
 
 function asError(value: unknown): Error {
   return value instanceof Error ? value : new Error(String(value));
+}
+
+function formatRpcError(error: { code?: number; message?: string; data?: unknown }): string {
+  const base = error.message?.trim() || "OpenCode ACP returned an error.";
+  const data = asObject(error.data);
+  const service = typeof data.service === "string" ? data.service.trim() : "";
+  const errorName = typeof data.errorName === "string" ? data.errorName.trim() : "";
+  const extra = [service && `service: ${service}`, errorName].filter(Boolean).join(", ");
+  return extra ? `${base} (${extra})` : base;
 }
