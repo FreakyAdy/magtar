@@ -63,20 +63,13 @@ if "%NO_PROXY%"=="" (
 )
 set "no_proxy=%NO_PROXY%"
 
-set "LOCAL_MODEL_GGUF=%LOCALAPPDATA%\Magtar\models\Inkling-2-Mini-UD-Q4_K_M.gguf"
-if exist "%LOCAL_MODEL_GGUF%" (
-  echo [OK] Local model detected: Inkling-2-Mini-UD-Q4_K_M.gguf
-)
-
 if /i "%~1"=="--check" (
   echo.
   echo [CHECK] Launcher preflight passed.
   exit /b 0
 )
 
-if exist "%LOCAL_MODEL_GGUF%" (
-  powershell -NoProfile -Command "$ready=$false; try { $r=Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8001/v1/models' -TimeoutSec 2; if($r.StatusCode -eq 200){ $ready=$true } } catch {}; if(-not $ready){ $exe=(Get-Command llama-server -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source); if(-not $exe){ $exe=Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\ggml.llamacpp*') -Recurse -Filter 'llama-server.exe' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }; if($exe){ Write-Host '[START] Starting local Inkling 2 Mini Q4 server at http://127.0.0.1:8001/v1 ...'; $env:LLAMA_ARG_CHAT_TEMPLATE_KWARGS='{\"reasoning_effort\":\"minimal\"}'; Start-Process -FilePath $exe -ArgumentList @('-m', $env:LOCAL_MODEL_GGUF, '--host', '127.0.0.1', '--port', '8001', '--alias', 'inkling-2-mini-q4', '--device', 'none', '-ngl', '0', '--fit', 'off', '-c', '8192', '-np', '1', '--jinja', '--temp', '1.0', '--top-p', '1.0', '--top-k', '0', '--min-p', '0.0') -WindowStyle Minimized } }"
-)
+powershell -NoProfile -Command "$ready=$false; try { $r=Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 2; if($r.StatusCode -eq 200){ $ready=$true } } catch {}; if(-not $ready){ $ol=(Get-Command ollama -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source); if(-not $ol){ $candidate=Join-Path $env:LOCALAPPDATA 'Programs\Ollama\ollama.exe'; if(Test-Path $candidate){ $ol=$candidate } }; if($ol){ Write-Host '[START] Starting local Ollama server at http://127.0.0.1:11434 ...'; Start-Process -FilePath $ol -ArgumentList @('serve') -WindowStyle Minimized } }"
 
 powershell -NoProfile -Command "try { $r = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:1420/' -TimeoutSec 2; if ($r.StatusCode -eq 200) { exit 0 } else { exit 1 } } catch { exit 1 }" >nul 2>&1
 if %errorlevel%==0 (

@@ -160,21 +160,21 @@ export default function App() {
           opened.systemRepository.listSystems(),
           openedChat.listThreads(),
         ]);
-        const [apiKeySaved, credentialAvailable, localLlama] = await Promise.all([
+        const [apiKeySaved, credentialAvailable, localModel] = await Promise.all([
           isApiKeyConfigured().catch(() => false),
           isCredentialStoreAvailable().catch(() => isTauri()),
-          detectRunningLocalLlamaServer(),
+          detectRunningLocalModelServer(),
         ]);
         if (!active) return;
         let resolvedPrefs = loadProviderPreferences();
-        if (localLlama && !localStorage.getItem("magtar.localModelAutoWired.v1")) {
+        if (localModel && !localStorage.getItem("magtar.localOllamaAutoWired.v1")) {
           resolvedPrefs = {
             ...resolvedPrefs,
             selectedProvider: "openai-compatible",
-            openaiCompatible: localLlama,
+            openaiCompatible: localModel,
           };
           saveProviderPreferences(resolvedPrefs);
-          localStorage.setItem("magtar.localModelAutoWired.v1", "1");
+          localStorage.setItem("magtar.localOllamaAutoWired.v1", "1");
         }
         setRepositories(opened);
         setScheduleRepository(openedSchedules);
@@ -1992,24 +1992,25 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function detectRunningLocalLlamaServer(): Promise<OpenAICompatibleSettings | null> {
-  const endpoint = "http://127.0.0.1:8001/v1";
-  try {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 900);
-    const response = await fetch(`${endpoint}/models`, { signal: controller.signal }).finally(() => {
-      window.clearTimeout(timer);
-    });
-    if (!response.ok) return null;
-    const payload = await response.json() as { data?: Array<{ id?: unknown }> };
-    const modelId = payload.data?.find((item) => typeof item?.id === "string" && item.id.trim())?.id;
-    if (typeof modelId === "string" && modelId.trim()) {
-      return { endpoint, model: modelId.trim() };
+async function detectRunningLocalModelServer(): Promise<OpenAICompatibleSettings | null> {
+  for (const endpoint of ["http://127.0.0.1:11434/v1", "http://127.0.0.1:8001/v1"]) {
+    try {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 900);
+      const response = await fetch(`${endpoint}/models`, { signal: controller.signal }).finally(() => {
+        window.clearTimeout(timer);
+      });
+      if (!response.ok) continue;
+      const payload = await response.json() as { data?: Array<{ id?: unknown }> };
+      const modelId = payload.data?.find((item) => typeof item?.id === "string" && item.id.trim())?.id;
+      if (typeof modelId === "string" && modelId.trim()) {
+        return { endpoint, model: modelId.trim() };
+      }
+    } catch {
+      // Try next local endpoint.
     }
-    return null;
-  } catch {
-    return null;
   }
+  return null;
 }
 
 function createBuildEvent<T extends BuildEvent["type"]>(
