@@ -507,7 +507,7 @@ async function fetchSessionLogError(sessionId: string): Promise<string | null> {
 
 function formatSessionFailureMessage(model: string, rawError: string): string {
   if (/free usage limit reached/i.test(rawError)) {
-    return `Free usage limit reached for ${model} in OpenCode. Switch to another OpenCode model (e.g. opencode/nemotron-3.5-lightning-free) or configure a local/API model in Settings.`;
+    return `OpenCode's free usage limit was reached for ${model}. Switch to a connected OpenCode Go/paid provider, or connect Ollama, LM Studio, or an API key in Settings.`;
   }
   return `OpenCode failed on ${model}: ${rawError}`;
 }
