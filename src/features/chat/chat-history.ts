@@ -34,5 +34,19 @@ export function getChatThreadTitle(prompt: string): string {
 }
 
 export function isBuildRequest(prompt: string): boolean {
-  return /\b(build|workflow|system|automate|automation|internships?|hackathons?|fellowships?|opportunit(?:y|ies)|recurring|repeatable|schedule|pipeline|track|monitor)\b/i.test(prompt);
+  return /\b(build|workflow|system|automate|automation|internships?|hackathons?|fellowships?|opportunit(?:y|ies)|recurring|repeatable|schedule|pipeline|track(?:er|ing)?|monitor(?:ing)?|orchestrat\w*|agent\w*)\b/i.test(prompt);
+}
+
+export function isAssistantBuildReply(content: string): boolean {
+  return /\b(workflow|build this system|build workspace|step\s*1|steps?\s*:)\b/i.test(content) || /"(?:steps|workflow)"\s*:/i.test(content);
+}
+
+export function resolveBuildPrompt(thread: ChatThread, previousUserMessage: ChatMessage): string {
+  const raw = previousUserMessage.content.trim();
+  const isShortConfirmation = /^(yes|yeah|yep|ok|okay|sure|proceed|go ahead|do it|build it)[.!?\s]*$/i.test(raw);
+  if (!isShortConfirmation) return raw;
+  const substantive = thread.messages.find(
+    (msg) => msg.role === "user" && msg.content.trim().length > 10 && !/^(hi|hello|hey|yes|ok|sure)\b/i.test(msg.content.trim()),
+  );
+  return substantive?.content.trim() || raw;
 }

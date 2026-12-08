@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
-import { isBuildRequest, type ChatMessage, type ChatThread, type OpenBuildRequest } from "./chat-history";
+import { isAssistantBuildReply, isBuildRequest, resolveBuildPrompt, type ChatMessage, type ChatThread, type OpenBuildRequest } from "./chat-history";
 import "./chat-screen.css";
 
 export interface ChatScreenProps {
@@ -248,9 +248,14 @@ function ChatMessageView({ message, previousUserMessage, thread, onOpenBuild }: 
     );
   }
 
-  const canBuild = Boolean(previousUserMessage && thread && isBuildRequest(previousUserMessage.content));
-  const permissionPreview = canBuild && previousUserMessage
-    ? getBuildPermissionPreview(previousUserMessage.content)
+  const canBuild = Boolean(
+    previousUserMessage && thread && (isBuildRequest(previousUserMessage.content) || isAssistantBuildReply(message.content)),
+  );
+  const buildPrompt = canBuild && previousUserMessage && thread
+    ? resolveBuildPrompt(thread, previousUserMessage)
+    : "";
+  const permissionPreview = canBuild && buildPrompt
+    ? getBuildPermissionPreview(buildPrompt)
     : null;
   return (
     <article className={`chat-message chat-message--assistant${message.status === "error" ? " is-error" : ""}`}>
@@ -266,11 +271,17 @@ function ChatMessageView({ message, previousUserMessage, thread, onOpenBuild }: 
             <button
               className="chat-message__build-action"
               type="button"
-              onClick={() => onOpenBuild({
-                prompt: previousUserMessage.content,
-                threadId: thread.id,
-                messages: thread.messages,
-              })}
+              onClick={() => {
+                const messageIndex = thread.messages.findIndex((item) => item.id === message.id);
+                const scopedMessages = messageIndex >= 0
+                  ? thread.messages.slice(0, messageIndex + 1)
+                  : thread.messages;
+                onOpenBuild({
+                  prompt: buildPrompt,
+                  threadId: thread.id,
+                  messages: scopedMessages,
+                });
+              }}
               disabled={message.status === "pending"}
             >
               Build this system <span aria-hidden="true">↗</span>

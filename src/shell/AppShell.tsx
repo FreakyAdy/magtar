@@ -3,7 +3,7 @@ import { ChatHistoryPanel } from "../features/chat/ChatHistoryPanel";
 import type { ChatThreadSummary } from "../features/chat/chat-history";
 import "./app-shell.css";
 
-export type AppSection = "chat" | "build" | "activity" | "settings";
+export type AppSection = "chat" | "build" | "systems" | "activity" | "settings";
 
 export interface SavedSystemSummary {
   id: string;
@@ -47,6 +47,7 @@ function formatAcpBadgeLabel(label?: string): string {
 const primarySections: Array<{ id: AppSection; label: string }> = [
   { id: "chat", label: "Chat" },
   { id: "build", label: "Build" },
+  { id: "systems", label: "Systems" },
 ];
 
 export function AppShell({

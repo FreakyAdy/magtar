@@ -43,8 +43,8 @@ select {
 
 button {
   min-height: 36px;
-  padding: 7px 12px;
-  border: 1px solid var(--line-strong);
+  padding: 7px 14px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   cursor: pointer;
@@ -52,8 +52,8 @@ button {
 }
 
 button:hover:not(:disabled) {
-  border-color: var(--signal-active);
-  background: var(--surface-hover);
+  border-color: var(--line-strong);
+  background: var(--surface-elevated);
 }
 
 button:disabled {
@@ -66,10 +66,10 @@ input,
 textarea,
 select {
   min-height: 38px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: #080b0c;
+  background: var(--surface-raised);
 }
 
 textarea {
@@ -89,8 +89,8 @@ textarea::placeholder {
 }
 
 ::selection {
-  color: var(--bg);
-  background: var(--signal-structure);
+  color: #ffffff;
+  background: rgb(16 163 127 / 38%);
 }
 
 * {
@@ -150,7 +150,7 @@ kbd,
 
 code,
 kbd {
-  color: var(--signal-structure);
+  color: var(--text);
 }
 
 .eyebrow,
@@ -174,7 +174,7 @@ kbd {
 .report-panel {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
@@ -225,12 +225,12 @@ kbd {
   min-height: 24px;
   align-items: center;
   gap: 6px;
-  padding: 2px 7px;
+  padding: 2px 9px;
   border: 1px solid currentColor;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1.2;
   text-transform: uppercase;
@@ -323,15 +323,15 @@ kbd {
   min-height: 420px;
   overflow: hidden;
   background-color: var(--bg);
-  background-image: radial-gradient(rgb(99 230 226 / 12%) 0.7px, transparent 0.7px);
+  background-image: radial-gradient(rgb(255 255 255 / 9%) 0.75px, transparent 0.75px);
   background-position: 8px 8px;
   background-size: 22px 22px;
 }
 
 .canvas-node {
-  border: 1px solid var(--signal-structure);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
   color: var(--text);
 }
 
@@ -356,16 +356,16 @@ kbd {
 }
 
 .primary-action {
-  border-color: var(--signal-build);
-  background: var(--signal-build);
-  color: #130b06;
-  font-weight: 700;
+  border-color: var(--signal-active);
+  background: var(--signal-active);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .primary-action:hover:not(:disabled) {
-  border-color: #ff8a4d;
-  background: #ff8a4d;
-  color: #130b06;
+  border-color: #14b890;
+  background: #14b890;
+  color: #ffffff;
 }
 
 .secondary-action {
@@ -416,7 +416,7 @@ kbd {
   .workspace-grid > [data-workspace-drawer="inspector"] {
     position: fixed;
     z-index: 20;
-    inset-block: 52px 0;
+    inset-block: 56px 0;
     width: min(340px, calc(100vw - 48px));
     overflow: auto;
     border: 1px solid var(--line-strong);

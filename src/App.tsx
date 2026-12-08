@@ -80,12 +80,14 @@ import { validateSystem } from "./domain/validator";
 import { createRepositories, type Repositories } from "./persistence/repositories";
 import { createChatHistoryRepository, type ChatHistoryRepository } from "./persistence/chat-history";
 import { createScheduleRepository, type ScheduleRepository } from "./persistence/schedules";
+import type { KeepRunningCadence, SystemChatEntry } from "./features/systems/SystemsWorkspace";
 import { SchedulePanel } from "./features/schedules/SchedulePanel";
 import { AppShell, type AppSection } from "./shell/AppShell";
 import "./app.css";
 
 const BuildWorkspace = lazy(() => import("./features/build/BuildWorkspace").then((module) => ({ default: module.BuildWorkspace })));
 const ActivityPanel = lazy(() => import("./features/activity/ActivityPanel").then((module) => ({ default: module.ActivityPanel })));
+const SystemsWorkspace = lazy(() => import("./features/systems/SystemsWorkspace").then((module) => ({ default: module.SystemsWorkspace })));
 
 export default function App() {
   const [section, setSection] = useState<AppSection>("chat");
@@ -111,6 +113,27 @@ export default function App() {
   const [executionMode, setExecutionMode] = useState<"live" | "fixture">(() => (import.meta.hot || import.meta.env.DEV ? "live" : "fixture"));
   const [runImprovements, setRunImprovements] = useState<RunImprovementSuggestion[]>([]);
   const [analyzingImprovements, setAnalyzingImprovements] = useState(false);
+  const [selectedLiveSystemId, setSelectedLiveSystemId] = useState<string | null>(null);
+  const [schedulesBySystemId, setSchedulesBySystemId] = useState<Record<string, import("./domain/contracts").Schedule | undefined>>({});
+  const [systemChats, setSystemChats] = useState<Record<string, SystemChatEntry[]>>(() => {
+    try {
+      const raw = localStorage.getItem("magtar.systemChats.v1");
+      return raw ? JSON.parse(raw) as Record<string, SystemChatEntry[]> : {};
+    } catch {
+      return {};
+    }
+  });
+  const [systemChatBusy, setSystemChatBusy] = useState(false);
+  const [systemThreadMap, setSystemThreadMap] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem("magtar.systemThreadMap.v1");
+      return raw ? JSON.parse(raw) as Record<string, string> : {};
+    } catch {
+      return {};
+    }
+  });
+  const keepRunningTimersRef = useRef<Map<string, number>>(new Map());
+  const buildThreadIdRef = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
   const [providerConnected, setProviderConnected] = useState(false);
@@ -620,6 +643,7 @@ export default function App() {
     }
     setChatHistoryOpen(false);
     setActiveChatThreadId(request.threadId);
+    buildThreadIdRef.current = request.threadId;
     startDraft(request.prompt, request.messages);
     void handleGenerate(request.prompt, request.messages);
   };
@@ -629,7 +653,7 @@ export default function App() {
     if (nextSection !== "settings") previousMainSectionRef.current = nextSection;
     if (nextSection === "build" && !buildRef.current) startDraft("");
     setSection(nextSection);
-    if (nextSection === "activity") void refreshRuns();
+    if (nextSection === "activity" || nextSection === "systems") void refreshRuns();
   };
 
   const handleOpenSettings = () => {
@@ -1147,6 +1171,14 @@ export default function App() {
         },
       };
       const version = await repositories.systemRepository.saveSystem(savedDefinition);
+      if (buildThreadIdRef.current) {
+        const linkedThreadId = buildThreadIdRef.current;
+        setSystemThreadMap((prev) => {
+          const next = { ...prev, [version.systemId]: linkedThreadId };
+          try { localStorage.setItem("magtar.systemThreadMap.v1", JSON.stringify(next)); } catch { /* ignore */ }
+          return next;
+        });
+      }
       const latest = buildRef.current;
       if (latest?.system.id === version.systemId) {
         assignBuild({ ...latest, status: "ready", system: version.snapshot, error: undefined });
@@ -1743,6 +1775,150 @@ const handleRun = async () => {
     setSection("build");
   };
 
+  const saveSystemChatEntries = (systemId: string, entries: SystemChatEntry[]) => {
+    setSystemChats((prev) => {
+      const next = { ...prev, [systemId]: entries.slice(-40) };
+      try { localStorage.setItem("magtar.systemChats.v1", JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
+  const handleRunSystemNow = async (systemId: string) => {
+    if (buildRef.current?.system.id !== systemId) {
+      await handleSelectSystem(systemId);
+      setSection("systems");
+    }
+    await handleRun();
+  };
+
+  const handleStopSystem = async (systemId: string) => {
+    const timer = keepRunningTimersRef.current.get(systemId);
+    if (timer !== undefined) {
+      window.clearInterval(timer);
+      keepRunningTimersRef.current.delete(systemId);
+    }
+    setSchedulesBySystemId((prev) => ({
+      ...prev,
+      [systemId]: prev[systemId] ? { ...prev[systemId], state: "paused" } : undefined,
+    }));
+    if (runningRef.current) {
+      handleCancelRun();
+    }
+  };
+
+  const handleToggleKeepRunning = async (systemId: string, cadence: KeepRunningCadence) => {
+    await handleStopSystem(systemId);
+    const intervalMs = cadence === "15m" ? 15 * 60_000 : cadence === "1h" ? 60 * 60_000 : 24 * 60 * 60_000;
+    const nowIso = new Date().toISOString();
+    const syntheticSchedule: import("./domain/contracts").Schedule = {
+      id: createEntityId("schedule"),
+      systemId,
+      state: "active",
+      cadence: { kind: cadence === "daily" ? "daily" : "once" },
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      runtimeGuarantee: "app-open-only",
+      systemVersionPolicy: { kind: "latest" },
+      nextRunAt: new Date(Date.now() + intervalMs).toISOString(),
+      lastRunAt: nowIso,
+    };
+    setSchedulesBySystemId((prev) => ({ ...prev, [systemId]: syntheticSchedule }));
+    const timerId = window.setInterval(() => {
+      if (!runningRef.current) {
+        void handleRunSystemNow(systemId);
+      }
+    }, intervalMs);
+    keepRunningTimersRef.current.set(systemId, timerId);
+    await handleRunSystemNow(systemId);
+  };
+
+  const handleSystemChatSubmit = async (systemId: string, prompt: string) => {
+    const targetSystem = systems.find((s) => s.id === systemId);
+    if (!targetSystem) return;
+    const existing = systemChats[systemId] ?? [];
+    const userEntry: SystemChatEntry = {
+      id: createEntityId("sysmsg"),
+      role: "user",
+      content: prompt,
+      createdAt: new Date().toISOString(),
+    };
+    const nextWithUser = [...existing, userEntry];
+    saveSystemChatEntries(systemId, nextWithUser);
+    setSystemChatBusy(true);
+    try {
+      const isModifyIntent = /\b(add|remove|filter|change|update|modify|upgrade|include|exclude)\b/i.test(prompt);
+      let replyText = "";
+      if (isModifyIntent) {
+        const proposal = await proposeWorkflowEditWithAi({
+          system: targetSystem,
+          selectedNodeId: null,
+          request: prompt,
+          completePrompt: (p) => runProviderCompletion(p),
+        });
+        if (proposal && repositories) {
+          const updatedSystem = applyWorkflowEditProposal(targetSystem, proposal);
+          const savedVersion = await repositories.systemRepository.saveSystem(updatedSystem);
+          const saved = savedVersion.snapshot;
+          await refreshSystems();
+          if (buildRef.current?.system.id === systemId) {
+            assignBuild(createBuildAggregate(saved));
+          }
+          replyText = `Applied upgrade to **${saved.name}** (v${saved.version}): ${proposal.explanation}`;
+        }
+      }
+      if (!replyText) {
+        const rawArtifact = selectedRun?.system.id === systemId
+          ? (selectedRun.artifacts.find((a) => a.kind === "research-brief") ?? selectedRun.artifacts[0])?.content
+          : undefined;
+        const brief = typeof rawArtifact === "string"
+          ? rawArtifact
+          : rawArtifact !== undefined
+            ? JSON.stringify(rawArtifact, null, 2)
+            : "";
+        const contextPrompt = [
+          `System: ${targetSystem.name} (v${targetSystem.version})`,
+          `Goal: ${targetSystem.goal}`,
+          `Steps: ${targetSystem.workflow.nodes.map((n) => `${n.title} (${n.kind})`).join(", ")}`,
+          brief ? `Latest Run Output:\n${brief.slice(0, 3000)}` : "No run output recorded yet.",
+          `User question: ${prompt}`,
+        ].join("\n\n");
+        replyText = await runProviderCompletion(contextPrompt);
+      }
+      const finalReply: SystemChatEntry = {
+        id: createEntityId("sysmsg"),
+        role: "assistant",
+        content: replyText,
+        createdAt: new Date().toISOString(),
+        status: "complete",
+      };
+      saveSystemChatEntries(systemId, [...nextWithUser, finalReply]);
+      const linkedThreadId = systemThreadMap[systemId];
+      if (linkedThreadId && chatRepository) {
+        const linkedThread = chatThreads.find((t) => t.id === linkedThreadId);
+        if (linkedThread) {
+          const updatedThread: ChatThread = {
+            ...linkedThread,
+            preview: replyText.slice(0, 140),
+            updatedAt: finalReply.createdAt,
+            messages: [
+              ...linkedThread.messages,
+              { id: userEntry.id, role: "user", content: userEntry.content, createdAt: userEntry.createdAt, status: "complete" },
+              { id: finalReply.id, role: "assistant", content: finalReply.content, createdAt: finalReply.createdAt, status: "complete" },
+            ],
+          };
+          setChatThreads((curr) => [updatedThread, ...curr.filter((t) => t.id !== updatedThread.id)]);
+          void chatRepository.saveThread(updatedThread);
+        }
+      }
+    } catch (error) {
+      saveSystemChatEntries(systemId, [
+        ...nextWithUser,
+        { id: createEntityId("sysmsg"), role: "assistant", content: `Could not reach model: ${errorText(error)}`, createdAt: new Date().toISOString(), status: "error" },
+      ]);
+    } finally {
+      setSystemChatBusy(false);
+    }
+  };
+
   const savedSystems = systems.map((system) => ({
     id: system.id,
     name: system.name,
@@ -1862,6 +2038,51 @@ const handleRun = async () => {
                   onExportJson={() => serializeSystemToJson(build.system)}
                   onImportJson={handleImportJson}
                   onRestoreVersion={(versionNumber) => { void handleRestoreVersion(versionNumber); }}
+                />
+              </Suspense>
+            </div>
+          )}
+          {section === "systems" && (
+            <div className="systems-route" style={{ height: "100%", minHeight: 0 }}>
+              <Suspense fallback={<RouteLoading label="Loading Systems…" />}>
+                <SystemsWorkspace
+                  systems={systems}
+                  selectedSystemId={selectedLiveSystemId ?? systems[0]?.id ?? null}
+                  latestRun={selectedRun}
+                  schedulesBySystemId={schedulesBySystemId}
+                  runningSystemId={running ? (build?.system.id ?? null) : null}
+                  chatBySystemId={Object.fromEntries(
+                    systems.map((sys) => {
+                      const linkedThreadId = systemThreadMap[sys.id];
+                      const linkedThread = linkedThreadId ? chatThreads.find((t) => t.id === linkedThreadId) : undefined;
+                      const base = linkedThread
+                        ? linkedThread.messages.map((m) => ({
+                            id: m.id,
+                            role: m.role,
+                            content: m.content,
+                            createdAt: m.createdAt,
+                            status: m.status === "error" ? "error" as const : "complete" as const,
+                          }))
+                        : (systemChats[sys.id] ?? []);
+                      return [sys.id, base];
+                    }),
+                  )}
+                  chatBusy={systemChatBusy}
+                  improvements={runImprovements}
+                  analyzingImprovements={analyzingImprovements}
+                  onSelectSystem={(id) => {
+                    setSelectedLiveSystemId(id);
+                    void refreshRuns(id);
+                  }}
+                  onRunNow={handleRunSystemNow}
+                  onToggleKeepRunning={handleToggleKeepRunning}
+                  onStopSystem={handleStopSystem}
+                  onOpenInBuild={(id) => { void handleSelectSystem(id); }}
+                  onSendChat={handleSystemChatSubmit}
+                  onSuggestUpgrades={(id) => {
+                    if (selectedRun?.system.id === id) void handleAnalyzeRun(selectedRun);
+                  }}
+                  onApplyUpgrade={(_id, suggestion) => { void handleApplyImprovement(suggestion.id); }}
                 />
               </Suspense>
             </div>
