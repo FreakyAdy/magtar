@@ -760,17 +760,21 @@ export default function App() {
 
       if (index > 0) {
         const source = stepNodes[index - 1];
-        const connection = {
-          id: createEntityId("connection"),
-          sourceNodeId: source.id,
-          sourcePortId: source.outputs[0].id,
-          targetNodeId: node.id,
-          targetPortId: node.inputs[0].id,
-          label: index === stepNodes.length - 1 ? "ranked matches" : "records",
-        };
-        const beforeConnect = buildRef.current;
-        if (beforeConnect?.id === building.id && beforeConnect.status === "building") {
-          emit(createBuildEvent(beforeConnect, "connection.created", { connection }));
+        const sourcePort = source.outputs[0];
+        const targetPort = node.inputs[0];
+        if (sourcePort && targetPort) {
+          const connection = {
+            id: createEntityId("connection"),
+            sourceNodeId: source.id,
+            sourcePortId: sourcePort.id,
+            targetNodeId: node.id,
+            targetPortId: targetPort.id,
+            label: index === stepNodes.length - 1 ? "ranked matches" : "records",
+          };
+          const beforeConnect = buildRef.current;
+          if (beforeConnect?.id === building.id && beforeConnect.status === "building") {
+            emit(createBuildEvent(beforeConnect, "connection.created", { connection }));
+          }
         }
       }
       await delay(70);
