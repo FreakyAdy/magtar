@@ -186,7 +186,7 @@ function FitCompletedGraph({ ready, building, graphIdentity }: { ready: boolean;
   useEffect(() => {
     if ((!ready && !building) || !nodesInitialized) return;
     const frame = requestAnimationFrame(() => {
-      void fitView({ padding: 0.24, minZoom: 0.2, maxZoom: 1.15 });
+      void fitView({ padding: 0.28, minZoom: 0.2, maxZoom: 1.1 });
     });
     return () => cancelAnimationFrame(frame);
   }, [building, fitView, graphIdentity, nodesInitialized, ready]);
@@ -1153,7 +1153,7 @@ export function BuildWorkspace({
               >
                 <FitCompletedGraph ready={build.status === "ready"} building={build.status === "building"} graphIdentity={graphIdentity} />
                 <Background color="#26312F" gap={22} size={1} />
-                <Controls position="bottom-left" showInteractive={false} />
+                <Controls position="bottom-right" orientation="horizontal" showInteractive={false} />
               </ReactFlow>
             ) : (
               <div className="build-canvas__empty">

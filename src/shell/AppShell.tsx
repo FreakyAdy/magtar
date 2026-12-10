@@ -210,7 +210,7 @@ export function AppShell({
                   <span>SYSTEMS</span>
                 </div>
                 {savedSystems.length === 0 ? (
-                  <p className="rail-empty">Saved systems<br />appear here.</p>
+                  <p className="rail-empty">Saved systems <br />appear here.</p>
                 ) : (
                   <ul className="system-list">
                     {savedSystems.map((system) => (

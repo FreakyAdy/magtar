@@ -48,7 +48,7 @@
 
 .topbar__main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.35fr);
   align-items: center;
   align-self: stretch;
   gap: 16px;
@@ -577,6 +577,17 @@
   background: var(--shell-background);
 }
 
+.chat-route:not([hidden]),
+.build-route:not([hidden]),
+.activity-route:not([hidden]),
+.systems-route:not([hidden]) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 .app-shell[data-mode="build"] .main-surface {
   overflow: hidden;
 }
@@ -638,6 +649,12 @@
 
   .workspace-identity__name {
     max-width: 14ch;
+  }
+}
+
+@media (max-width: 1480px) {
+  .workspace-identity {
+    display: none;
   }
 }
 
@@ -762,12 +779,13 @@
   }
 
   .primary-nav__item {
-    min-width: 50px;
-    padding: 0 9px;
+    min-width: 48px;
+    padding: 0 8px;
+    font-size: 12px;
   }
 
   .acp-quick-button {
-    max-width: 108px;
+    max-width: 96px;
   }
 }
 

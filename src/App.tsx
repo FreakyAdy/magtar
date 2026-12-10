@@ -1393,10 +1393,10 @@ export default function App() {
         }
 }, [approvedActionDigests, executionMode, fetchLiveSources, refreshRuns, repositories, runProviderCompletion, scheduleRepository]);
 
-const handleRun = async () => {
-  if (!repositories || running) return;
-  const current = buildRef.current;
-  if (!current || current.status !== "ready") return;
+  const handleRun = async (options?: { focusBuildSection?: boolean }) => {
+    if (!repositories || running) return;
+    const current = buildRef.current;
+    if (!current || current.status !== "ready") return;
     if (executionMode === "fixture" && !isOpportunityFixtureGoal(current.system.goal)) {
       setErrorMessage("Sample data mode supports opportunity discovery only. Switch execution mode to Live AI to run this workflow.");
       return;
@@ -1410,7 +1410,7 @@ const handleRun = async () => {
 
     await executeRunForSystemVersion(version, {
       approvedDigests: approvedActionDigests,
-      focusBuildSection: true,
+      focusBuildSection: options?.focusBuildSection ?? true,
     });
   };
 
@@ -1582,13 +1582,24 @@ const handleRun = async () => {
     )[0];
     const nodes = current.system.workflow.nodes;
     const anchor = (selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) : undefined) ?? nodes.at(-1);
+    let candidateX = anchor ? anchor.position.x + 280 : 40;
+    let candidateY = anchor ? anchor.position.y : 80;
+    const overlapsExisting = (x: number, y: number) =>
+      nodes.some((existing) => Math.abs(existing.position.x - x) < 250 && Math.abs(existing.position.y - y) < 150);
+    let guard = 0;
+    while (overlapsExisting(candidateX, candidateY) && guard < 16) {
+      candidateY += 180;
+      if (candidateY > 620) {
+        candidateY = 80;
+        candidateX += 280;
+      }
+      guard += 1;
+    }
     const positionedNode: WorkflowNode = {
       ...templateNode,
       status: "ready",
       inputs: templateNode.inputs.length ? templateNode.inputs : [{ id: `${templateNode.id}-in`, label: "Input", dataType: "opportunity-list" }],
-      position: anchor
-        ? { x: anchor.position.x + 280, y: anchor.position.y }
-        : { x: 40, y: 80 },
+      position: { x: candidateX, y: candidateY },
     };
     const nextSystem = addSystemNode(
       current.system,
@@ -1788,7 +1799,7 @@ const handleRun = async () => {
       await handleSelectSystem(systemId);
       setSection("systems");
     }
-    await handleRun();
+    await handleRun({ focusBuildSection: false });
   };
 
   const handleStopSystem = async (systemId: string) => {
@@ -1854,8 +1865,8 @@ const handleRun = async () => {
           request: prompt,
           completePrompt: (p) => runProviderCompletion(p),
         });
-        if (proposal && repositories) {
-          const updatedSystem = applyWorkflowEditProposal(targetSystem, proposal);
+        if (proposal && proposal.action !== "explain" && repositories) {
+          const updatedSystem = applyWorkflowEditProposal(targetSystem, proposal, createEntityId);
           const savedVersion = await repositories.systemRepository.saveSystem(updatedSystem);
           const saved = savedVersion.snapshot;
           await refreshSystems();
@@ -1863,24 +1874,49 @@ const handleRun = async () => {
             assignBuild(createBuildAggregate(saved));
           }
           replyText = `Applied upgrade to **${saved.name}** (v${saved.version}): ${proposal.explanation}`;
+        } else if (proposal && proposal.action === "explain") {
+          replyText = proposal.explanation;
         }
       }
       if (!replyText) {
-        const rawArtifact = selectedRun?.system.id === systemId
-          ? (selectedRun.artifacts.find((a) => a.kind === "research-brief") ?? selectedRun.artifacts[0])?.content
-          : undefined;
-        const brief = typeof rawArtifact === "string"
-          ? rawArtifact
-          : rawArtifact !== undefined
-            ? JSON.stringify(rawArtifact, null, 2)
+        const systemRun = selectedRun?.system.id === systemId ? selectedRun : null;
+        const briefArt = systemRun?.artifacts.find((a) => a.kind === "research-brief") ?? systemRun?.artifacts[0];
+        const rawBrief = briefArt?.content;
+        const briefMarkdown = typeof rawBrief === "string"
+          ? rawBrief
+          : rawBrief && typeof rawBrief === "object" && !Array.isArray(rawBrief) && typeof (rawBrief as { markdown?: unknown }).markdown === "string"
+            ? (rawBrief as { markdown: string }).markdown
             : "";
+        const richestListArtifact = systemRun?.artifacts
+          .filter((a) => Array.isArray(a.content) && a.content.length > 0)
+          .sort((a, b) => (Array.isArray(b.content) ? b.content.length : 0) - (Array.isArray(a.content) ? a.content.length : 0))[0];
+        const itemRecords = Array.isArray(richestListArtifact?.content)
+          ? richestListArtifact.content.slice(0, 10).map((entry) => {
+              const obj = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
+              return `- ${String(obj.title ?? "Untitled")}${obj.organization ? ` (${String(obj.organization)})` : ""}${obj.url ? ` — ${String(obj.url)}` : ""}${obj.notes ? `: ${String(obj.notes).slice(0, 180)}` : ""}`;
+            }).join("\n")
+          : "";
+        const brief = [briefMarkdown, itemRecords ? `Fetched items (${richestListArtifact?.title ?? "items"}):\n${itemRecords}` : ""]
+          .filter(Boolean)
+          .join("\n\n");
+        const linkedThreadIdForHistory = systemThreadMap[systemId];
+        const linkedThreadForHistory = linkedThreadIdForHistory ? chatThreads.find((t) => t.id === linkedThreadIdForHistory) : undefined;
+        const sharedMessages = linkedThreadForHistory
+          ? [...linkedThreadForHistory.messages, userEntry]
+          : nextWithUser;
+        const recentHistory = sharedMessages
+          .slice(-5)
+          .map((m) => `${m.role === "user" ? "User" : "Magtar"}: ${m.content.slice(0, 400)}`)
+          .join("\n");
         const contextPrompt = [
+          "Answer the user using the orchestration goal, latest run output, and fetched items below. Quote concrete titles, sources, and links present in the data; do not ask the user to supply items if they appear in Fetched items.",
           `System: ${targetSystem.name} (v${targetSystem.version})`,
           `Goal: ${targetSystem.goal}`,
           `Steps: ${targetSystem.workflow.nodes.map((n) => `${n.title} (${n.kind})`).join(", ")}`,
-          brief ? `Latest Run Output:\n${brief.slice(0, 3000)}` : "No run output recorded yet.",
+          brief ? `Latest Run Output:\n${brief.slice(0, 3500)}` : "No run output recorded yet.",
+          recentHistory ? `Conversation context:\n${recentHistory}` : "",
           `User question: ${prompt}`,
-        ].join("\n\n");
+        ].filter(Boolean).join("\n\n");
         replyText = await runProviderCompletion(contextPrompt);
       }
       const finalReply: SystemChatEntry = {

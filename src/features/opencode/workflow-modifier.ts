@@ -174,7 +174,16 @@ function parseAiWorkflowEditProposal(
   system: System,
   selectedNodeId: EntityId | null,
 ): AiWorkflowEditProposal {
-  const parsed = parseJsonObject(rawResponse, "AI did not return a valid JSON workflow edit proposal.");
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = parseJsonObject(rawResponse, "AI did not return a valid JSON workflow edit proposal.");
+  } catch {
+    const trimmed = rawResponse.trim();
+    if (trimmed) {
+      return { action: "explain", explanation: trimmed };
+    }
+    throw new Error("AI did not return a valid JSON workflow edit proposal.");
+  }
   const action = parsed.action;
 
   if (typeof action !== "string") {

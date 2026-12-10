@@ -593,12 +593,12 @@
 .build-run-access summary::after {
   margin-left: auto;
   color: #9b9b9b;
-  content: "+";
+  content: "+" / "";
   font-family: var(--font-mono);
 }
 
 .build-run-access[open] summary::after {
-  content: "−";
+  content: "−" / "";
 }
 
 .build-run-access summary .telemetry {
@@ -713,14 +713,14 @@
 
 .build-operator__plan summary::after,
 .build-inspector__advanced summary::after {
-  content: "+";
+  content: "+" / "";
   color: #9b9b9b;
   font-family: var(--font-mono);
 }
 
 .build-operator__plan[open] summary::after,
 .build-inspector__advanced[open] summary::after {
-  content: "−";
+  content: "−" / "";
 }
 
 .build-operator__plan summary span,
@@ -1153,13 +1153,24 @@
 .build-canvas .react-flow__controls-button {
   width: 30px;
   height: 30px;
-  border-bottom: 1px solid rgb(255 255 255 / 10%);
+  min-height: 30px;
+  padding: 0;
+  border-radius: 0;
+  border-color: rgb(255 255 255 / 10%);
   background: #212121;
+  color: #ececec;
   fill: #ececec;
+}
+
+.build-canvas .react-flow__controls-button svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
 }
 
 .build-canvas .react-flow__controls-button:hover {
   background: #2f2f2f;
+  color: #ffffff;
 }
 
 .build-canvas__empty {

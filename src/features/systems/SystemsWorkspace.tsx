@@ -66,9 +66,26 @@ export function SystemsWorkspace({
   const isRunning = Boolean(selectedSystem && runningSystemId === selectedSystem.id);
   const messages = selectedSystem ? (chatBySystemId[selectedSystem.id] ?? []) : [];
   const briefArtifact = latestRun?.artifacts.find((item) => item.kind === "research-brief") ?? latestRun?.artifacts[0];
-  const briefText = briefArtifact
-    ? (typeof briefArtifact.content === "string" ? briefArtifact.content : JSON.stringify(briefArtifact.content, null, 2))
+  const rawBriefContent = briefArtifact?.content;
+  const markdownText = typeof rawBriefContent === "string"
+    ? rawBriefContent
+    : rawBriefContent && typeof rawBriefContent === "object" && !Array.isArray(rawBriefContent) && typeof (rawBriefContent as { markdown?: unknown }).markdown === "string"
+      ? (rawBriefContent as { markdown: string }).markdown
+      : rawBriefContent !== undefined
+        ? JSON.stringify(rawBriefContent, null, 2)
+        : "";
+  const richestListArtifact = latestRun?.artifacts
+    .filter((item) => Array.isArray(item.content) && item.content.length > 0)
+    .sort((a, b) => (Array.isArray(b.content) ? b.content.length : 0) - (Array.isArray(a.content) ? a.content.length : 0))[0];
+  const fetchedItemsDigest = Array.isArray(richestListArtifact?.content)
+    ? richestListArtifact.content.slice(0, 8).map((entry, idx) => {
+        const rec = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
+        return `${idx + 1}. ${String(rec.title ?? "Untitled")}${rec.url ? ` — ${String(rec.url)}` : ""}`;
+      }).join("\n")
     : "";
+  const briefText = [markdownText, fetchedItemsDigest ? `\nFetched records (${richestListArtifact?.title ?? "source"}):\n${fetchedItemsDigest}` : ""]
+    .filter(Boolean)
+    .join("\n");
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();

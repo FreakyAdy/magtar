@@ -315,7 +315,7 @@ type MarkdownBlock =
   | { type: "heading"; depth: number; text: string }
   | { type: "paragraph"; text: string }
   | { type: "quote"; text: string }
-  | { type: "list"; ordered: boolean; items: string[] }
+  | { type: "list"; ordered: boolean; start?: number; items: string[] }
   | { type: "code"; language: string; text: string }
   | { type: "table"; rows: string[][] };
 
@@ -334,7 +334,11 @@ function MarkdownBlockView({ block }: { block: MarkdownBlock }) {
   if (block.type === "code") return <pre><code>{block.text}</code></pre>;
   if (block.type === "list") {
     const List = block.ordered ? "ol" : "ul";
-    return <List>{block.items.map((item, index) => <li key={index}>{renderInline(item)}</li>)}</List>;
+    return (
+      <List start={block.ordered && block.start && block.start > 1 ? block.start : undefined}>
+        {block.items.map((item, index) => <li key={index}>{renderInline(item)}</li>)}
+      </List>
+    );
   }
   const [headers = [], ...body] = block.rows;
   return (
@@ -388,6 +392,7 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
     const listItem = line.match(/^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/);
     if (listItem) {
       const ordered = Boolean(listItem[2]);
+      const start = ordered ? Number.parseInt(listItem[2], 10) : undefined;
       const items: string[] = [];
       while (index < lines.length) {
         const item = lines[index].match(/^\s*(?:([-+*])|(\d+)[.)])\s+(.+)$/);
@@ -395,7 +400,7 @@ function parseMarkdownBlocks(markdown: string): MarkdownBlock[] {
         items.push(item[3]);
         index += 1;
       }
-      blocks.push({ type: "list", ordered, items });
+      blocks.push({ type: "list", ordered, start, items });
       continue;
     }
 
