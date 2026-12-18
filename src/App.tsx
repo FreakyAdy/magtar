@@ -206,14 +206,21 @@ export default function App() {
         ]);
         if (!active) return;
         let resolvedPrefs = loadProviderPreferences();
-        if (localModel && !localStorage.getItem("magtar.localOllamaAutoWired.v1")) {
-          resolvedPrefs = {
-            ...resolvedPrefs,
-            selectedProvider: "openai-compatible",
-            openaiCompatible: localModel,
-          };
-          saveProviderPreferences(resolvedPrefs);
-          localStorage.setItem("magtar.localOllamaAutoWired.v1", "1");
+        if (localModel) {
+          const shouldAutoSelect = !localStorage.getItem("magtar.localOllamaAutoWired.v1");
+          const currentModel = resolvedPrefs.openaiCompatible.model.trim();
+          const sameLocalEndpoint = resolvedPrefs.openaiCompatible.endpoint.trim().replace(/\/+$/, "") === localModel.endpoint;
+          const staleLocalModel = sameLocalEndpoint && Boolean(currentModel) && !localModel.availableModels.includes(currentModel);
+          const shouldFillModel = !currentModel || staleLocalModel;
+          if (shouldAutoSelect || shouldFillModel) {
+            resolvedPrefs = {
+              ...resolvedPrefs,
+              selectedProvider: shouldAutoSelect ? "openai-compatible" : resolvedPrefs.selectedProvider,
+              openaiCompatible: shouldFillModel ? { endpoint: localModel.endpoint, model: localModel.model } : resolvedPrefs.openaiCompatible,
+            };
+            saveProviderPreferences(resolvedPrefs);
+            localStorage.setItem("magtar.localOllamaAutoWired.v1", "1");
+          }
         }
         setRepositories(opened);
         setScheduleRepository(openedSchedules);
@@ -2562,7 +2569,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function detectRunningLocalModelServer(): Promise<OpenAICompatibleSettings | null> {
+async function detectRunningLocalModelServer(): Promise<(OpenAICompatibleSettings & { availableModels: string[] }) | null> {
   for (const endpoint of ["http://127.0.0.1:11434/v1", "http://127.0.0.1:8001/v1"]) {
     try {
       const controller = new AbortController();
@@ -2572,9 +2579,11 @@ async function detectRunningLocalModelServer(): Promise<OpenAICompatibleSettings
       });
       if (!response.ok) continue;
       const payload = await response.json() as { data?: Array<{ id?: unknown }> };
-      const modelId = payload.data?.find((item) => typeof item?.id === "string" && item.id.trim())?.id;
-      if (typeof modelId === "string" && modelId.trim()) {
-        return { endpoint, model: modelId.trim() };
+      const availableModels = (payload.data ?? [])
+        .map((item) => (typeof item?.id === "string" ? item.id.trim() : ""))
+        .filter(Boolean);
+      if (availableModels.length > 0) {
+        return { endpoint, model: availableModels[0], availableModels };
       }
     } catch {
       // Try next local endpoint.
