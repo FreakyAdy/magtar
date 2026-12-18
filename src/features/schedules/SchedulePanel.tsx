@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { Schedule, SystemVersion } from "../../domain/contracts";
 import { nextScheduleOccurrence, type ScheduleCadence, type ScheduleRepository } from "../../persistence/schedules";
 import "./schedule-panel.css";
@@ -15,6 +15,7 @@ const WEEKDAYS = [
 ];
 
 export function SchedulePanel({ systemVersion, repository, onChanged }: SchedulePanelProps) {
+  const headingId = useId();
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [cadenceKind, setCadenceKind] = useState<ScheduleCadence["kind"]>("once");
   const [timeOfDay, setTimeOfDay] = useState("09:00");
@@ -50,6 +51,9 @@ export function SchedulePanel({ systemVersion, repository, onChanged }: Schedule
   useEffect(() => {
     let cancelled = false;
     setError("");
+    setNotice("");
+    setPendingCancelId("");
+    setUnderstandsBoundary(false);
     void repository.listForSystem(systemVersion.systemId).then((items) => {
       if (!cancelled) setSchedules(items);
     }).catch((reason: unknown) => {
@@ -108,11 +112,11 @@ export function SchedulePanel({ systemVersion, repository, onChanged }: Schedule
   const systemReady = systemVersion.snapshot.status === "ready" && systemVersion.snapshot.permissions.every((permission) => permission.state === "granted");
 
   return (
-    <section className="schedule-panel" aria-labelledby="schedule-panel-title">
+    <section className="schedule-panel" aria-labelledby={headingId}>
       <header className="schedule-panel__header">
         <div>
           <p className="schedule-panel__eyebrow">SAVED SYSTEM · V{systemVersion.version}</p>
-          <h2 id="schedule-panel-title">Schedule {systemVersion.snapshot.name}</h2>
+          <h2 id={headingId}>Schedule {systemVersion.snapshot.name}</h2>
         </div>
         <span className="schedule-panel__runtime">APP OPEN ONLY</span>
       </header>
@@ -194,7 +198,14 @@ export function SchedulePanel({ systemVersion, repository, onChanged }: Schedule
                 {schedule.state === "paused" && <button type="button" onClick={() => void runControl(schedule, "resume")} disabled={busyId === schedule.id}>Resume</button>}
                 {(schedule.state === "active" || schedule.state === "paused") && (pendingCancelId === schedule.id ? (
                   <>
-                    <button type="button" onClick={() => void runControl(schedule, "cancel")} disabled={busyId === schedule.id}>Confirm cancel</button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() => void runControl(schedule, "cancel")}
+                      disabled={busyId === schedule.id}
+                    >
+                      Confirm cancel
+                    </button>
                     <button type="button" onClick={() => setPendingCancelId("")}>Keep</button>
                   </>
                 ) : <button type="button" onClick={() => setPendingCancelId(schedule.id)}>Cancel</button>)}

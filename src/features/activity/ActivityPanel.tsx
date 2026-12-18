@@ -99,9 +99,11 @@ export function ActivityPanel({
                     aria-current={selectedRun?.run.id === run.id ? "true" : undefined}
                     onClick={() => onSelectRun(run.id)}
                   >
-                    <span className={`state-label state-label--${statusClass(run.status)}`}>{run.status}</span>
+                    <div className="activity-panel__run-row-top">
+                      <span className={`state-label state-label--${statusClass(run.status)}`}>{run.status}</span>
+                      <span className="activity-panel__run-version">SYSTEM V{run.systemVersion}</span>
+                    </div>
                     <span className="activity-panel__run-time">{formatDate(run.startedAt)}</span>
-                    <span className="activity-panel__run-version">SYSTEM V{run.systemVersion}</span>
                   </button>
                 </li>
               ))}
@@ -322,10 +324,12 @@ function ArtifactCard({ artifact }: { artifact: Artifact }) {
           <ul>
             {artifact.sources.map((source) => (
               <li key={source.id}>
-                <span>{source.title}</span>
-                <span className="activity-panel__source-kind">{source.sourceKind.replaceAll("-", " ")}</span>
-                {source.url ? (
-                  <a href={source.url} target="_blank" rel="noreferrer">Open source</a>
+                <span className="activity-panel__source-title">{source.title}</span>
+                <span className={`activity-panel__source-kind is-${source.sourceKind}`}>
+                  {source.sourceKind.replaceAll("-", " ")}
+                </span>
+                {isSafeHttpUrl(source.url) ? (
+                  <a href={source.url} target="_blank" rel="noopener noreferrer">Open source</a>
                 ) : null}
               </li>
             ))}
@@ -481,6 +485,16 @@ function statusClass(status: Run["status"]): string {
     case "running": return "running";
     case "queued": return "proposed";
     case "interrupted": return "blocked";
+  }
+}
+
+function isSafeHttpUrl(value?: string): value is string {
+  if (!value) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
   }
 }
 

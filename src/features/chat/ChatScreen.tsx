@@ -56,7 +56,12 @@ export function ChatScreen({
   }, [activeThreadId]);
 
   useEffect(() => {
-    threadEndRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    const prefersReducedMotion = typeof window !== "undefined"
+      && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    threadEndRef.current?.scrollIntoView({
+      block: "end",
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+    });
   }, [activeThreadId, messages.length, messages.at(-1)?.content, messages.at(-1)?.status]);
 
   useEffect(() => {
@@ -123,6 +128,7 @@ export function ChatScreen({
         {messages.length === 0 ? (
           <div className="chat-screen__empty">
             <div className="chat-screen__empty-inner">
+              <div className="chat-screen__empty-mark" aria-hidden="true">M</div>
               <h2>What would you like to work through?</h2>
               {selectedProvider === "openai-compatible" && localModelLabel?.trim() ? (
                 <div className="chat-screen__connect-row" aria-label="Local model status">
@@ -136,7 +142,7 @@ export function ChatScreen({
                     </button>
                   )}
                 </div>
-              ) : onConnectOpenCode && (
+              ) : onConnectOpenCode ? (
                 <div className="chat-screen__connect-row" aria-label="OpenCode connection status">
                   {openCodeConnected ? (
                     <span className="chat-screen__acp-ready">
@@ -161,7 +167,14 @@ export function ChatScreen({
                     </>
                   )}
                 </div>
-              )}
+              ) : openCodeConnected ? (
+                <div className="chat-screen__connect-row" aria-label="OpenCode connection status">
+                  <span className="chat-screen__acp-ready">
+                    <span className="chat-screen__acp-dot" aria-hidden="true" />
+                    OpenCode ACP connected{openCodeLabel ? ` (${openCodeLabel})` : ""}
+                  </span>
+                </div>
+              ) : null}
               <div className="chat-screen__starters" role="group" aria-label="Example prompts">
                 {STARTER_PROMPTS.map((starter) => (
                   <button

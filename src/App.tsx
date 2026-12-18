@@ -14,6 +14,7 @@ import type {
   Run,
   RunAggregate,
   RunEvent,
+  Schedule,
   System,
   SystemVersion,
   WorkflowNode,
@@ -83,6 +84,7 @@ import { createScheduleRepository, type ScheduleRepository } from "./persistence
 import type { KeepRunningCadence, SystemChatEntry } from "./features/systems/SystemsWorkspace";
 import { SchedulePanel } from "./features/schedules/SchedulePanel";
 import { AppShell, type AppSection } from "./shell/AppShell";
+import type { WorkflowModifyResult } from "./features/build/BuildWorkspace";
 import "./app.css";
 
 const BuildWorkspace = lazy(() => import("./features/build/BuildWorkspace").then((module) => ({ default: module.BuildWorkspace })));
@@ -114,7 +116,10 @@ export default function App() {
   const [runImprovements, setRunImprovements] = useState<RunImprovementSuggestion[]>([]);
   const [analyzingImprovements, setAnalyzingImprovements] = useState(false);
   const [selectedLiveSystemId, setSelectedLiveSystemId] = useState<string | null>(null);
-  const [schedulesBySystemId, setSchedulesBySystemId] = useState<Record<string, import("./domain/contracts").Schedule | undefined>>({});
+  const [allSchedules, setAllSchedules] = useState<Schedule[]>([]);
+  const [schedulesBySystemId, setSchedulesBySystemId] = useState<Record<string, Schedule | undefined>>({});
+  const [selectedScheduleSystemId, setSelectedScheduleSystemId] = useState<string | null>(null);
+  const [selectedScheduleVersion, setSelectedScheduleVersion] = useState<SystemVersion | null>(null);
   const [systemChats, setSystemChats] = useState<Record<string, SystemChatEntry[]>>(() => {
     try {
       const raw = localStorage.getItem("magtar.systemChats.v1");
@@ -156,6 +161,8 @@ export default function App() {
   const inFlightScheduleIdsRef = useRef<Set<string>>(new Set());
   const sectionRef = useRef<AppSection>("chat");
   const runningRef = useRef(false);
+  const runningSystemIdRef = useRef<string | null>(null);
+  const [runningSystemId, setRunningSystemId] = useState<string | null>(null);
 
   useEffect(() => {
     sectionRef.current = section;
@@ -183,6 +190,15 @@ export default function App() {
           opened.systemRepository.listSystems(),
           openedChat.listThreads(),
         ]);
+        const perSystemSchedules = await Promise.all(
+          saved.map((sys) => openedSchedules.listForSystem(sys.id).catch(() => [] as Schedule[])),
+        );
+        const persistedSchedules = perSystemSchedules.flat();
+        const initialSchedulesBySystem: Record<string, Schedule | undefined> = {};
+        for (const sys of saved) {
+          const list = persistedSchedules.filter((item) => item.systemId === sys.id);
+          initialSchedulesBySystem[sys.id] = list.find((item) => item.state === "active") ?? list.find((item) => item.state === "paused");
+        }
         const [apiKeySaved, credentialAvailable, localModel] = await Promise.all([
           isApiKeyConfigured().catch(() => false),
           isCredentialStoreAvailable().catch(() => isTauri()),
@@ -202,6 +218,8 @@ export default function App() {
         setRepositories(opened);
         setScheduleRepository(openedSchedules);
         setSystems(saved);
+        setAllSchedules(persistedSchedules);
+        setSchedulesBySystemId(initialSchedulesBySystem);
         setChatRepository(openedChat);
         setChatThreads(history);
         setProviderPreferences(resolvedPrefs);
@@ -220,18 +238,59 @@ export default function App() {
 
   useEffect(() => () => {
     runAbortRef.current?.abort();
+    for (const timer of keepRunningTimersRef.current.values()) {
+      window.clearInterval(timer);
+    }
+    keepRunningTimersRef.current.clear();
     void openCodeRef.current?.disconnect();
     openCodeRef.current = null;
   }, []);
 
   const refreshSystems = useCallback(async (repos = repositories) => {
-    if (!repos) return;
+    if (!repos) return [];
     try {
-      setSystems(await repos.systemRepository.listSystems());
+      const next = await repos.systemRepository.listSystems();
+      setSystems(next);
+      return next;
     } catch (error) {
       setErrorMessage(`Saved systems could not be refreshed: ${errorText(error)}`);
+      return [];
     }
   }, [repositories]);
+
+  const refreshSchedules = useCallback(async (
+    systemsList = systems,
+    repo = scheduleRepository,
+  ) => {
+    if (!repo) return;
+    try {
+      const perSystem = await Promise.all(
+        systemsList.map((sys) => repo.listForSystem(sys.id).catch(() => [] as Schedule[])),
+      );
+      const flattened = perSystem.flat();
+      setAllSchedules(flattened);
+      setSchedulesBySystemId((prev) => {
+        const next: Record<string, Schedule | undefined> = {};
+        for (const sys of systemsList) {
+          const list = flattened.filter((item) => item.systemId === sys.id);
+          const activePersisted = list.find((item) => item.state === "active");
+          const pausedPersisted = list.find((item) => item.state === "paused");
+          if (activePersisted) {
+            next[sys.id] = activePersisted;
+          } else if (keepRunningTimersRef.current.has(sys.id) && prev[sys.id]?.state === "active") {
+            next[sys.id] = prev[sys.id];
+          } else if (pausedPersisted) {
+            next[sys.id] = pausedPersisted;
+          } else if (prev[sys.id]?.state === "paused") {
+            next[sys.id] = prev[sys.id];
+          }
+        }
+        return next;
+      });
+    } catch {
+      // Non-fatal; schedules remain readable on next refresh.
+    }
+  }, [scheduleRepository, systems]);
 
   const refreshVersions = useCallback(async (systemId = buildRef.current?.system.id, repos = repositories) => {
     if (!repos || !systemId) {
@@ -246,7 +305,7 @@ export default function App() {
   }, [repositories]);
 
   const refreshRuns = useCallback(async (
-    systemId = buildRef.current?.system.id,
+    systemId?: string | null,
     repos = repositories,
     systemsList = systems,
   ) => {
@@ -648,12 +707,32 @@ export default function App() {
     void handleGenerate(request.prompt, request.messages);
   };
 
+  const handleNewWorkflow = () => {
+    if (running || buildRef.current?.status === "building") {
+      setErrorMessage("Pause the active build or cancel the running workflow before starting another draft.");
+      setSection("build");
+      return;
+    }
+    startDraft("");
+  };
+
   const handleSectionChange = (nextSection: AppSection) => {
     setChatHistoryOpen(false);
     if (nextSection !== "settings") previousMainSectionRef.current = nextSection;
-    if (nextSection === "build" && !buildRef.current) startDraft("");
+    if (nextSection === "build") {
+      if (!buildRef.current) {
+        startDraft("");
+      } else {
+        void refreshRuns(buildRef.current.system.id);
+      }
+    }
     setSection(nextSection);
-    if (nextSection === "activity" || nextSection === "systems") void refreshRuns();
+    if (nextSection === "activity") void refreshRuns(undefined);
+    if (nextSection === "systems") {
+      const liveSystemId = (systems.find((item) => item.id === selectedLiveSystemId) ?? systems[0])?.id ?? null;
+      void refreshRuns(liveSystemId);
+    }
+    if (nextSection === "schedules") void refreshSchedules();
   };
 
   const handleOpenSettings = () => {
@@ -1189,7 +1268,11 @@ export default function App() {
       }
       setActiveSystemVersion(version);
       setHasUnsavedChanges(false);
-      await Promise.all([refreshSystems(repositories), refreshVersions(version.systemId, repositories)]);
+      const nextSystems = await refreshSystems(repositories);
+      await Promise.all([
+        refreshVersions(version.systemId, repositories),
+        refreshSchedules(nextSystems),
+      ]);
       return version;
     } catch (error) {
       setErrorMessage(`Save failed. Your in-memory draft is still available: ${errorText(error)}`);
@@ -1235,7 +1318,11 @@ export default function App() {
       setApprovedActionDigests([]);
       setRuns([]);
       setSelectedRun(undefined);
-      await Promise.all([refreshSystems(repositories), refreshVersions(version.systemId, repositories)]);
+      const nextSystems = await refreshSystems(repositories);
+      await Promise.all([
+        refreshVersions(version.systemId, repositories),
+        refreshSchedules(nextSystems),
+      ]);
       setSection("build");
     } catch (error) {
       setErrorMessage(`System could not be duplicated: ${errorText(error)}`);
@@ -1339,6 +1426,8 @@ export default function App() {
       const controller = new AbortController();
       runAbortRef.current = controller;
       activeRunIdRef.current = run.id;
+      runningSystemIdRef.current = version.systemId;
+      setRunningSystemId(version.systemId);
       setRunning(true);
       setPendingApproval(null);
       if (options.focusBuildSection !== false) {
@@ -1350,6 +1439,7 @@ export default function App() {
         setRuns((existing) => [run, ...existing.filter((item) => item.id !== run.id)]);
       }
       let aggregate = initialAggregate;
+      const effectiveApprovedDigests = options.approvedDigests ?? [];
 
       try {
           const stream = useLiveRunner
@@ -1359,7 +1449,7 @@ export default function App() {
               {
                 runId: run.id,
                 signal: controller.signal,
-                approvedActionDigests: options.approvedDigests ?? approvedActionDigests,
+                approvedActionDigests: effectiveApprovedDigests,
                 deniedActionDigests: options.deniedDigests,
               },
             )
@@ -1367,7 +1457,7 @@ export default function App() {
               runId: run.id,
               intervalMs: options.scheduledId ? 80 : 280,
               signal: controller.signal,
-              approvedActionDigests: options.approvedDigests ?? approvedActionDigests,
+              approvedActionDigests: effectiveApprovedDigests,
               deniedActionDigests: options.deniedDigests,
             });
 
@@ -1391,29 +1481,37 @@ export default function App() {
           return false;
         } finally {
           if (runAbortRef.current === controller) runAbortRef.current = null;
-          if (activeRunIdRef.current === run.id) activeRunIdRef.current = null;
+          if (activeRunIdRef.current === run.id) {
+            activeRunIdRef.current = null;
+            runningSystemIdRef.current = null;
+            setRunningSystemId(null);
+          }
+          if (aggregate.run.status !== "waiting") {
+            setApprovedActionDigests([]);
+          }
           setRunning(false);
           await refreshRuns(buildRef.current?.system.id ?? version.systemId, repositories);
         }
-}, [approvedActionDigests, executionMode, fetchLiveSources, refreshRuns, repositories, runProviderCompletion, scheduleRepository]);
+}, [executionMode, fetchLiveSources, refreshRuns, repositories, runProviderCompletion, scheduleRepository]);
 
-  const handleRun = async (options?: { focusBuildSection?: boolean }) => {
-    if (!repositories || running) return;
+  const handleRun = async (options?: { focusBuildSection?: boolean }): Promise<boolean> => {
+    if (!repositories || running) return false;
     const current = buildRef.current;
-    if (!current || current.status !== "ready") return;
+    if (!current || current.status !== "ready") return false;
     if (executionMode === "fixture" && !isOpportunityFixtureGoal(current.system.goal)) {
       setErrorMessage("Sample data mode supports opportunity discovery only. Switch execution mode to Live AI to run this workflow.");
-      return;
+      return false;
     }
 
     let version = activeSystemVersion;
     if (hasUnsavedChanges || !version || version.systemId !== current.system.id || version.version !== current.system.version) {
       version = await handleSave() ?? null;
     }
-    if (!version) return;
+    if (!version) return false;
 
-    await executeRunForSystemVersion(version, {
-      approvedDigests: approvedActionDigests,
+    setApprovedActionDigests([]);
+    return await executeRunForSystemVersion(version, {
+      approvedDigests: [],
       focusBuildSection: options?.focusBuildSection ?? true,
     });
   };
@@ -1691,9 +1789,32 @@ export default function App() {
   const handleDeleteSystem = async () => {
     const current = buildRef.current;
     if (!current || running || current.status === "building") return;
+    const deletedSystemId = current.system.id;
+    const timer = keepRunningTimersRef.current.get(deletedSystemId);
+    if (timer !== undefined) {
+      window.clearInterval(timer);
+      keepRunningTimersRef.current.delete(deletedSystemId);
+    }
+    if (scheduleRepository) {
+      const existingSchedules = await scheduleRepository.listForSystem(deletedSystemId).catch(() => [] as Schedule[]);
+      const cancellable = existingSchedules.filter((item) => item.state === "active" || item.state === "paused");
+      if (cancellable.length > 0) {
+        await Promise.all(cancellable.map((item) => scheduleRepository.cancel(item.id).catch(() => undefined)));
+      }
+    }
+    setSchedulesBySystemId((prev) => {
+      if (!(deletedSystemId in prev)) return prev;
+      const next = { ...prev };
+      delete next[deletedSystemId];
+      return next;
+    });
     if (repositories) {
-      await repositories.systemRepository.deleteSystem(current.system.id);
-      await refreshSystems(repositories);
+      await repositories.systemRepository.deleteSystem(deletedSystemId);
+      const nextSystems = await refreshSystems(repositories);
+      await refreshSchedules(nextSystems);
+    }
+    if (selectedLiveSystemId === deletedSystemId) {
+      setSelectedLiveSystemId(null);
     }
     startDraft("");
   };
@@ -1731,10 +1852,14 @@ export default function App() {
     };
   };
 
-  const handleModifyWorkflow = async (request: string) => {
+  const handleModifyWorkflow = async (request: string): Promise<WorkflowModifyResult> => {
     const current = buildRef.current;
-    if (!current || running || current.status === "building") return;
-    setErrorMessage("");
+    if (!current || running || current.status === "building") {
+      return {
+        explanation: "Wait for the current run or build to finish before modifying the workflow.",
+        applied: false,
+      };
+    }
     try {
       const proposal = await proposeWorkflowEditWithAi({
         system: current.system,
@@ -1743,16 +1868,19 @@ export default function App() {
         completePrompt: (prompt) => runProviderCompletion(prompt),
       });
       if (proposal.action === "explain") {
-        setErrorMessage(proposal.explanation);
-        return;
+        return { explanation: proposal.explanation, applied: false };
       }
       const nextSystem = applyWorkflowEditProposal(current.system, proposal, createEntityId);
       const nextSelected = proposal.action === "remove-node" && selectedNodeId === proposal.nodeId
         ? null
         : selectedNodeId;
       applyUpdatedSystem(nextSystem, nextSelected);
+      return { explanation: proposal.explanation, applied: true };
     } catch (error) {
-      setErrorMessage(`Workflow update could not be applied: ${errorText(error)}`);
+      return {
+        explanation: `Workflow update could not be applied: ${errorText(error)}`,
+        applied: false,
+      };
     }
   };
 
@@ -1798,12 +1926,12 @@ export default function App() {
     });
   };
 
-  const handleRunSystemNow = async (systemId: string) => {
+  const handleRunSystemNow = async (systemId: string): Promise<boolean> => {
     if (buildRef.current?.system.id !== systemId) {
       await handleSelectSystem(systemId);
       setSection("systems");
     }
-    await handleRun({ focusBuildSection: false });
+    return await handleRun({ focusBuildSection: false });
   };
 
   const handleStopSystem = async (systemId: string) => {
@@ -1812,11 +1940,16 @@ export default function App() {
       window.clearInterval(timer);
       keepRunningTimersRef.current.delete(systemId);
     }
+    const activePersisted = allSchedules.filter((item) => item.systemId === systemId && item.state === "active");
+    if (scheduleRepository && activePersisted.length > 0) {
+      await Promise.all(activePersisted.map((item) => scheduleRepository.pause(item.id).catch(() => undefined)));
+      await refreshSchedules();
+    }
     setSchedulesBySystemId((prev) => ({
       ...prev,
       [systemId]: prev[systemId] ? { ...prev[systemId], state: "paused" } : undefined,
     }));
-    if (runningRef.current) {
+    if (runningRef.current && runningSystemIdRef.current === systemId) {
       handleCancelRun();
     }
   };
@@ -1825,7 +1958,7 @@ export default function App() {
     await handleStopSystem(systemId);
     const intervalMs = cadence === "15m" ? 15 * 60_000 : cadence === "1h" ? 60 * 60_000 : 24 * 60 * 60_000;
     const nowIso = new Date().toISOString();
-    const syntheticSchedule: import("./domain/contracts").Schedule = {
+    const syntheticSchedule: Schedule = {
       id: createEntityId("schedule"),
       systemId,
       state: "active",
@@ -1843,7 +1976,63 @@ export default function App() {
       }
     }, intervalMs);
     keepRunningTimersRef.current.set(systemId, timerId);
-    await handleRunSystemNow(systemId);
+    let started = false;
+    try {
+      started = await handleRunSystemNow(systemId);
+    } catch {
+      started = false;
+    }
+    if (!started) {
+      if (keepRunningTimersRef.current.get(systemId) === timerId) {
+        window.clearInterval(timerId);
+        keepRunningTimersRef.current.delete(systemId);
+      }
+      setSchedulesBySystemId((prev) => ({
+        ...prev,
+        [systemId]: prev[systemId]?.id === syntheticSchedule.id ? undefined : prev[systemId],
+      }));
+      await refreshSchedules();
+    }
+  };
+
+  const handleToggleWorkflowActive = async (active: boolean) => {
+    const current = buildRef.current;
+    if (!current || running || saving || current.status === "building") return;
+
+    if (!active) {
+      await handleStopSystem(current.system.id);
+      return;
+    }
+
+    const validation = validateSystem(current.system);
+    if (!validation.valid) {
+      assignBuild({ ...current, status: "failed", error: validation.errors[0] });
+      setErrorMessage(validation.errors[0]?.message ?? "Fix validation issues before activating this workflow.");
+      return;
+    }
+
+    const requiresPermissionReview = current.system.permissions.some(
+      (permission) =>
+        permission.state !== "granted" ||
+        ["write", "submit", "spend", "delete"].includes(permission.operation),
+    );
+    if (requiresPermissionReview) {
+      setErrorMessage("Review and approve required workflow permissions before activating.");
+      return;
+    }
+
+    if (executionMode === "fixture" && !isOpportunityFixtureGoal(current.system.goal)) {
+      setErrorMessage("Sample data mode supports opportunity discovery only. Switch execution mode to Live AI to activate this workflow.");
+      return;
+    }
+
+    let version = activeSystemVersion;
+    if (hasUnsavedChanges || !version || version.systemId !== current.system.id || version.version !== current.system.version) {
+      version = await handleSave() ?? null;
+    }
+    if (!version) return;
+
+    await handleToggleKeepRunning(version.systemId, "1h");
   };
 
   const handleSystemChatSubmit = async (systemId: string, prompt: string) => {
@@ -1959,6 +2148,63 @@ export default function App() {
     }
   };
 
+  const resolvedScheduleSystemId = (selectedScheduleSystemId && systems.some((item) => item.id === selectedScheduleSystemId))
+    ? selectedScheduleSystemId
+    : (build?.system.id && systems.some((item) => item.id === build.system.id))
+      ? build.system.id
+      : (selectedLiveSystemId && systems.some((item) => item.id === selectedLiveSystemId))
+        ? selectedLiveSystemId
+        : (systems[0]?.id ?? null);
+
+  useEffect(() => {
+    let active = true;
+    if (!repositories || !resolvedScheduleSystemId) {
+      setSelectedScheduleVersion(null);
+      return;
+    }
+    const targetSystem = systems.find((item) => item.id === resolvedScheduleSystemId);
+    if (!targetSystem) {
+      setSelectedScheduleVersion(null);
+      return;
+    }
+    void repositories.systemRepository.loadVersion(targetSystem.id, targetSystem.version).then((loaded) => {
+      if (!active) return;
+      setSelectedScheduleVersion(loaded ?? {
+        systemId: targetSystem.id,
+        version: targetSystem.version,
+        savedAt: targetSystem.updatedAt,
+        snapshot: targetSystem,
+      });
+    }).catch(() => {
+      if (active) {
+        setSelectedScheduleVersion({
+          systemId: targetSystem.id,
+          version: targetSystem.version,
+          savedAt: targetSystem.updatedAt,
+          snapshot: targetSystem,
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [repositories, resolvedScheduleSystemId, systems]);
+
+  const activeScheduleCount = (() => {
+    const activeIds = new Set<string>();
+    for (const item of allSchedules) {
+      if (item.state === "active") activeIds.add(item.id);
+    }
+    for (const item of Object.values(schedulesBySystemId)) {
+      if (item?.state === "active") activeIds.add(item.id);
+    }
+    return activeIds.size;
+  })();
+
+  const defaultModelLabel = providerPreferences.selectedProvider === "openai-compatible"
+    ? (providerPreferences.openaiCompatible.model.trim() || "Local model")
+    : (providerConnected ? providerLabel : (providerPreferences.openCodeModel ?? DEFAULT_OPENCODE_MODEL));
+
   const savedSystems = systems.map((system) => ({
     id: system.id,
     name: system.name,
@@ -1969,6 +2215,9 @@ export default function App() {
   const activeChatThread = chatThreads.find((thread) => thread.id === activeChatThreadId) ?? null;
   const systemName = build?.system.name ?? "New system";
   const systemStatus = build?.system.status.toUpperCase() ?? "STANDBY";
+  const activeLiveSystem = systems.find((item) => item.id === selectedLiveSystemId) ?? systems[0] ?? null;
+  const scopedLiveRun = activeLiveSystem && selectedRun?.system.id === activeLiveSystem.id ? selectedRun : undefined;
+  const scopedLiveImprovements = scopedLiveRun ? runImprovements : [];
 
   return (
     <AppShell
@@ -1988,9 +2237,11 @@ export default function App() {
       openCodeConnected={providerConnected}
       openCodeBusy={providerBusy}
       openCodeLabel={providerLabel}
+      activeScheduleCount={activeScheduleCount}
       onQuickConnectOpenCode={() => { void handleQuickConnectOpenCode(); }}
       onSelectSystem={handleSelectSystem}
       onDuplicateSystem={(systemId) => { void handleDuplicateSystem(systemId); }}
+      onNewWorkflow={handleNewWorkflow}
       onNewChat={handleNewChat}
       onSelectChat={handleSelectChat}
       onDeleteChat={(threadId) => { void handleDeleteChat(threadId); }}
@@ -2039,10 +2290,15 @@ export default function App() {
                   saving={saving}
                   running={running}
                   hasUnsavedChanges={hasUnsavedChanges}
-                  pendingApproval={pendingApproval}
+                  pendingApproval={pendingApproval?.systemId === build.system.id ? pendingApproval : undefined}
                   versions={versions}
                   hasSavedVersion={Boolean(activeSystemVersion)}
                   executionMode={executionMode}
+                  latestRun={selectedRun?.system.id === build.system.id ? selectedRun : undefined}
+                  runs={runs}
+                  improvements={selectedRun?.system.id === build.system.id ? runImprovements : []}
+                  defaultModelLabel={defaultModelLabel}
+                  workflowActive={schedulesBySystemId[build.system.id]?.state === "active"}
                   onChangeExecutionMode={setExecutionMode}
                   onRenameSystem={(name) => { void handleRenameSystem(name); }}
                   onDeleteSystem={() => { void handleDeleteSystem(); }}
@@ -2050,11 +2306,15 @@ export default function App() {
                     <SchedulePanel
                       systemVersion={activeSystemVersion}
                       repository={scheduleRepository}
+                      onChanged={() => { void refreshSchedules(); }}
                     />
                   ) : null}
                   onGenerate={handleGenerate}
                   onModifyWorkflow={handleModifyWorkflow}
                   onSelectNode={setSelectedNodeId}
+                  onSelectRun={(runId) => { void handleSelectRun(runId); }}
+                  onApplyImprovement={(improvementId) => { void handleApplyImprovement(improvementId); }}
+                  onToggleActive={handleToggleWorkflowActive}
                   onAddNode={handleAddNode}
                   onDeleteNode={handleDeleteNode}
                   onConnectNodes={handleConnectNodes}
@@ -2087,10 +2347,10 @@ export default function App() {
               <Suspense fallback={<RouteLoading label="Loading Systems…" />}>
                 <SystemsWorkspace
                   systems={systems}
-                  selectedSystemId={selectedLiveSystemId ?? systems[0]?.id ?? null}
-                  latestRun={selectedRun}
+                  selectedSystemId={activeLiveSystem?.id ?? null}
+                  latestRun={scopedLiveRun}
                   schedulesBySystemId={schedulesBySystemId}
-                  runningSystemId={running ? (build?.system.id ?? null) : null}
+                  runningSystemId={running ? runningSystemId : null}
                   chatBySystemId={Object.fromEntries(
                     systems.map((sys) => {
                       const linkedThreadId = systemThreadMap[sys.id];
@@ -2108,13 +2368,13 @@ export default function App() {
                     }),
                   )}
                   chatBusy={systemChatBusy}
-                  improvements={runImprovements}
+                  improvements={scopedLiveImprovements}
                   analyzingImprovements={analyzingImprovements}
                   onSelectSystem={(id) => {
                     setSelectedLiveSystemId(id);
                     void refreshRuns(id);
                   }}
-                  onRunNow={handleRunSystemNow}
+                  onRunNow={async (id) => { await handleRunSystemNow(id); }}
                   onToggleKeepRunning={handleToggleKeepRunning}
                   onStopSystem={handleStopSystem}
                   onOpenInBuild={(id) => { void handleSelectSystem(id); }}
@@ -2141,6 +2401,55 @@ export default function App() {
               />
             </Suspense>
           </div>
+          {section === "schedules" && (
+            <div className="schedules-route">
+              <div className="schedules-route__shell">
+                <header className="schedules-route__header">
+                  <div className="schedules-route__title-group">
+                    <p className="eyebrow">MAGTAR / SCHEDULES</p>
+                    <h1>Schedules</h1>
+                    <p className="muted">Configure recurring or one-time app-open schedules for your saved workflows.</p>
+                  </div>
+                  {systems.length > 0 && (
+                    <div className="schedules-route__picker">
+                      <label htmlFor="schedules-system-select">Workflow</label>
+                      <select
+                        id="schedules-system-select"
+                        value={resolvedScheduleSystemId ?? ""}
+                        onChange={(event) => setSelectedScheduleSystemId(event.target.value)}
+                      >
+                        {systems.map((sys) => (
+                          <option key={sys.id} value={sys.id}>
+                            {sys.name} (v{sys.version})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </header>
+                {selectedScheduleVersion && scheduleRepository ? (
+                  <SchedulePanel
+                    systemVersion={selectedScheduleVersion}
+                    repository={scheduleRepository}
+                    onChanged={() => { void refreshSchedules(); }}
+                  />
+                ) : (
+                  <section className="schedules-route__empty">
+                    <p className="telemetry">NO SAVED SYSTEMS</p>
+                    <h2>Save a workflow before scheduling</h2>
+                    <p className="muted">Build and save a ready workflow first, then configure its app-open schedule here.</p>
+                    <button
+                      type="button"
+                      className="primary-action"
+                      onClick={() => handleSectionChange("build")}
+                    >
+                      Open Build workspace
+                    </button>
+                  </section>
+                )}
+              </div>
+            </div>
+          )}
           {section === "settings" && (
             <div className="settings-route">
               <SettingsScreen

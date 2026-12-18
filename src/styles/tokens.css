@@ -1,27 +1,49 @@
 :root {
   color-scheme: dark;
 
-  --bg: #212121;
-  --surface: #171717;
-  --surface-raised: #2a2a2a;
-  --surface-elevated: #2f2f2f;
-  --surface-hover: #2f2f2f;
-  --line: rgb(255 255 255 / 10%);
-  --line-strong: rgb(255 255 255 / 18%);
+  /* Obsidian Graphite Surfaces */
+  --bg: #0A0A0D;
+  --bg-canvas: #0C0C10;
+  --surface: #111116;
+  --surface-raised: #18181F;
+  --surface-elevated: #20202A;
+  --surface-hover: #272733;
 
-  --text: #ececec;
-  --muted: #9b9b9b;
-  --signal-build: #10a37f;
-  --signal-build-dim: #0c7a5f;
-  --signal-structure: #d4f7ec;
-  --signal-active: #10a37f;
-  --signal-blocked: #ef4444;
-  --signal-ready: #10a37f;
-  --signal-review: #f59e0b;
+  /* Dividers & Hairlines */
+  --line: rgb(255 255 255 / 8%);
+  --line-strong: rgb(255 255 255 / 15%);
 
+  /* Typography Ink */
+  --text: #F3F4F8;
+  --text-secondary: #C7CBD6;
+  --muted: #8E92A4;
+
+  /* Violet Primary Accent */
+  --accent-primary: #7C3AED;
+  --accent-primary-hover: #8B5CF6;
+  --accent-primary-soft: rgb(124 58 237 / 16%);
+  --accent-primary-border: rgb(139 92 246 / 45%);
+
+  /* Emerald Agent / Live Accent */
+  --accent-agent: #22C55E;
+  --accent-agent-soft: rgb(34 197 94 / 12%);
+  --accent-agent-border: rgb(34 197 94 / 45%);
+
+  /* Legacy Signal Aliases */
+  --signal-build: #8B5CF6;
+  --signal-build-dim: #5B21B6;
+  --signal-structure: #D8B4FE;
+  --signal-active: #A78BFA;
+  --signal-ready: #34D399;
+  --signal-running: #38BDF8;
+  --signal-review: #FBBF24;
+  --signal-blocked: #F87171;
+
+  /* Typography Stacks */
   --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
+  /* 4px Spacing Scale */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -29,14 +51,20 @@
   --space-6: 24px;
   --space-8: 32px;
 
+  /* Radii */
+  --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-pill: 999px;
-  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px rgb(16 163 127 / 70%);
-  --glow-active: 0 0 12px rgb(16 163 127 / 22%);
-  --glow-build: 0 0 12px rgb(16 163 127 / 22%);
 
+  /* Focus Rings & Elevation Glows */
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px rgb(139 92 246 / 75%);
+  --glow-agent: 0 0 0 1px rgb(34 197 94 / 32%), 0 0 28px rgb(34 197 94 / 10%);
+  --glow-active: 0 0 0 1px rgb(139 92 246 / 40%), 0 8px 24px rgb(0 0 0 / 45%);
+  --glow-build: 0 0 16px rgb(124 58 237 / 28%);
+
+  /* Layout Dimensions */
   --panel-width-operator: 240px;
   --panel-width-inspector: 300px;
   --canvas-min-width: 520px;

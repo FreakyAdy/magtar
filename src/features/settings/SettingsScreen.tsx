@@ -189,7 +189,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
               <p className="settings-screen__eyebrow">LOCAL OR API-COMPATIBLE</p>
               <h2 id="settings-compatible-title">OpenAI-compatible model</h2>
             </div>
-            <span className={`settings-status ${props.selectedProvider === "openai-compatible" ? "is-connected" : ""}`}>
+            <span className={`settings-status ${props.selectedProvider === "openai-compatible" ? "is-selected" : ""}`}>
               <span className="status-dot" aria-hidden="true" />
               {props.selectedProvider === "openai-compatible" ? "Selected" : "Optional"}
             </span>

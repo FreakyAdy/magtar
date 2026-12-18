@@ -53,6 +53,13 @@ export interface WorkflowNode {
   latestArtifactId?: EntityId;
 }
 
+export interface NodePatch {
+  title?: string;
+  purpose?: string;
+  config?: WorkflowNode["config"];
+  replaceConfig?: boolean;
+}
+
 export interface Connection {
   id: EntityId;
   sourceNodeId: EntityId;

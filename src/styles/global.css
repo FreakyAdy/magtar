@@ -27,7 +27,7 @@ body {
   color: var(--text);
   background: var(--bg);
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -53,7 +53,7 @@ button {
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
 button:hover:not(:disabled) {
@@ -74,7 +74,15 @@ select {
   padding: 8px 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: var(--surface-raised);
+  background: var(--surface-elevated);
+  color: var(--text);
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+input:hover:not(:disabled),
+textarea:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 24%);
 }
 
 textarea {
@@ -95,11 +103,11 @@ textarea::placeholder {
 
 ::selection {
   color: #ffffff;
-  background: rgb(16 163 127 / 38%);
+  background: rgb(124 58 237 / 36%);
 }
 
 * {
-  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-color: rgb(255 255 255 / 16%) transparent;
   scrollbar-width: thin;
 }
 
@@ -115,7 +123,12 @@ textarea::placeholder {
 *::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 8px;
-  background: var(--line-strong);
+  background: rgb(255 255 255 / 16%);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 26%);
   background-clip: padding-box;
 }
 
@@ -160,7 +173,7 @@ kbd {
 
 .eyebrow,
 .telemetry {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
   line-height: 1.4;
@@ -168,7 +181,7 @@ kbd {
 }
 
 .eyebrow {
-  color: var(--signal-build);
+  color: var(--signal-active);
 }
 
 .muted,
@@ -213,14 +226,14 @@ kbd {
 .telemetry-field__label {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .telemetry-field__value {
   overflow-wrap: anywhere;
-  color: var(--signal-build);
+  color: var(--signal-active);
   font-family: var(--font-mono);
   font-size: 13px;
 }
@@ -252,7 +265,7 @@ kbd {
 }
 
 .state-label--running {
-  color: var(--signal-active);
+  color: var(--signal-running);
 }
 
 .state-label--needs-approval,
@@ -286,7 +299,7 @@ kbd {
   height: 18px;
   flex: 0 0 18px;
   border: 1px solid var(--signal-structure);
-  border-radius: 2px;
+  border-radius: 3px;
   background: linear-gradient(90deg, transparent 42%, var(--signal-structure) 42% 58%, transparent 58%);
 }
 
@@ -327,16 +340,15 @@ kbd {
   min-width: 0;
   min-height: 420px;
   overflow: hidden;
-  background-color: var(--bg);
-  background-image: radial-gradient(rgb(255 255 255 / 9%) 0.75px, transparent 0.75px);
-  background-position: 8px 8px;
-  background-size: 22px 22px;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(rgb(255 255 255 / 9%) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 .canvas-node {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
-  background: var(--surface-elevated);
+  background: var(--surface-raised);
   color: var(--text);
 }
 
@@ -356,26 +368,33 @@ kbd {
 
 .canvas-node[aria-selected="true"],
 .canvas-node:focus-visible {
-  border-color: var(--signal-active);
+  border-color: var(--accent-primary-hover);
   box-shadow: var(--focus-ring), var(--glow-active);
 }
 
 .primary-action {
-  border-color: var(--signal-active);
-  background: var(--signal-active);
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
   color: #ffffff;
   font-weight: 600;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%);
 }
 
 .primary-action:hover:not(:disabled) {
-  border-color: #14b890;
-  background: #14b890;
+  border-color: var(--accent-primary-hover);
+  background: var(--accent-primary-hover);
   color: #ffffff;
 }
 
 .secondary-action {
   border-color: var(--line-strong);
-  background: transparent;
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.secondary-action:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 24%);
+  background: var(--surface-elevated);
 }
 
 .error-text {
@@ -426,7 +445,7 @@ kbd {
     overflow: auto;
     border: 1px solid var(--line-strong);
     background: var(--surface);
-    box-shadow: 0 12px 48px rgb(0 0 0 / 48%);
+    box-shadow: 0 12px 48px rgb(0 0 0 / 56%);
   }
 
   .workspace-grid > [data-workspace-drawer="operator"] {

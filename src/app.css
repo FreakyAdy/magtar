@@ -27,6 +27,8 @@
 .main-surface > .build-route:not([hidden]),
 .main-surface > .activity-route:not([hidden]),
 .main-surface > .chat-route:not([hidden]),
+.main-surface > .systems-route:not([hidden]),
+.main-surface > .schedules-route:not([hidden]),
 .main-surface > .settings-route:not([hidden]) {
   display: flex;
   flex-direction: column;
@@ -44,6 +46,67 @@
   min-height: 0;
 }
 
+.schedules-route {
+  padding: clamp(16px, 3vw, 32px);
+  overflow: auto;
+  background: var(--bg);
+}
+
+.schedules-route__shell {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.schedules-route__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.schedules-route__title-group {
+  display: grid;
+  gap: 4px;
+}
+
+.schedules-route__title-group h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.schedules-route__picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.schedules-route__picker label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.schedules-route__empty {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
 .route-loading,
 .boot-state {
   display: grid;
@@ -55,7 +118,7 @@
 }
 
 .route-loading .telemetry {
-  color: var(--signal-build);
+  color: var(--signal-active);
 }
 
 .app-error {
@@ -66,9 +129,11 @@
   justify-content: space-between;
   gap: 12px;
   margin: 10px 14px 0;
-  padding: 8px 10px;
-  border-left: 2px solid var(--signal-blocked);
-  background: rgb(255 59 48 / 8%);
+  padding: 9px 12px;
+  border: 1px solid rgb(248 113 113 / 28%);
+  border-left: 3px solid var(--signal-blocked);
+  border-radius: var(--radius-sm);
+  background: rgb(248 113 113 / 10%);
   color: var(--text);
   font-size: 13px;
 }
@@ -76,7 +141,7 @@
 .app-error button {
   flex: 0 0 auto;
   min-height: 30px;
-  padding: 4px 8px;
+  padding: 4px 10px;
 }
 
 @media (prefers-reduced-motion: reduce) {

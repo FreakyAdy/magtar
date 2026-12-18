@@ -79,7 +79,36 @@ export function createOpenCodeGeneralWorkflowPrompt(
 }
 
 export function serializeSystemToJson(system: System): string {
-  return JSON.stringify(system, null, 2);
+  return JSON.stringify(redactExportSecrets(system), null, 2);
+}
+
+const EXPORT_SENSITIVE_KEY = /(?:authorization|password|passwd|secret|credential|(?:access|refresh|auth|bearer|id|oauth|session)[_-]?token|api[_-]?key|private[_-]?key|signing[_-]?key|encryption[_-]?key|^token$)/i;
+const EXPORT_SECRET_QUERY = /([?&](?:token|access_token|refresh_token|auth_token|api_key|apikey|key|secret|password|passwd|auth)=)[^&#\s]*/gi;
+const EXPORT_BEARER_TOKEN = /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
+const EXPORT_BASIC_TOKEN = /\bBasic\s+(?=[A-Za-z0-9+/]*[0-9+/=]|(?=[A-Za-z0-9+/]*[a-z])[A-Za-z0-9+/]+[A-Z])[A-Za-z0-9+/]{6,}={0,2}/g;
+const EXPORT_AUTH_BASIC_HEADER = /(authorization\s*:\s*basic\s+)[^\s,;]+/gi;
+const EXPORT_PREFIXED_TOKEN = /\b(?:sk-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9_-]{10,}|github_pat_[A-Za-z0-9_]{16,})\b/g;
+
+function redactExportSecrets<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => redactExportSecrets(item)) as T;
+  }
+  if (value && typeof value === "object") {
+    const result: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      result[key] = EXPORT_SENSITIVE_KEY.test(key) ? "[REDACTED]" : redactExportSecrets(item);
+    }
+    return result as T;
+  }
+  if (typeof value === "string") {
+    return value
+      .replace(EXPORT_SECRET_QUERY, "$1[REDACTED]")
+      .replace(EXPORT_BEARER_TOKEN, "Bearer [REDACTED]")
+      .replace(EXPORT_AUTH_BASIC_HEADER, "$1[REDACTED]")
+      .replace(EXPORT_BASIC_TOKEN, "Basic [REDACTED]")
+      .replace(EXPORT_PREFIXED_TOKEN, "[REDACTED]") as T;
+  }
+  return value;
 }
 
 export function parseWorkflowJsonInput(rawJson: string): ParsedWorkflowJson {

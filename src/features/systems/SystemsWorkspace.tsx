@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { RunAggregate, Schedule, System } from "../../domain/contracts";
 import type { RunImprovementSuggestion } from "../opencode/workflow-modifier";
 import "./systems-workspace.css";
@@ -58,14 +58,30 @@ export function SystemsWorkspace({
 }: SystemsWorkspaceProps) {
   const [cadence, setCadence] = useState<KeepRunningCadence>("1h");
   const [draft, setDraft] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [appliedIds, setAppliedIds] = useState<string[]>([]);
 
   const selectedSystem = systems.find((item) => item.id === selectedSystemId) ?? systems[0] ?? null;
+  const scopedLatestRun = latestRun && selectedSystem && latestRun.run.systemId === selectedSystem.id
+    ? latestRun
+    : undefined;
+  const scopedImprovements = scopedLatestRun ? improvements : [];
+
+  useEffect(() => {
+    setAppliedIds([]);
+  }, [selectedSystem?.id, scopedLatestRun?.run.id]);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredSystems = normalizedQuery
+    ? systems.filter((item) =>
+        item.name.toLowerCase().includes(normalizedQuery) || item.goal.toLowerCase().includes(normalizedQuery),
+      )
+    : systems;
   const activeSchedule = selectedSystem ? schedulesBySystemId[selectedSystem.id] : undefined;
   const isKeepingRunning = Boolean(activeSchedule && activeSchedule.state === "active");
   const isRunning = Boolean(selectedSystem && runningSystemId === selectedSystem.id);
   const messages = selectedSystem ? (chatBySystemId[selectedSystem.id] ?? []) : [];
-  const briefArtifact = latestRun?.artifacts.find((item) => item.kind === "research-brief") ?? latestRun?.artifacts[0];
+  const briefArtifact = scopedLatestRun?.artifacts.find((item) => item.kind === "research-brief") ?? scopedLatestRun?.artifacts[0];
   const rawBriefContent = briefArtifact?.content;
   const markdownText = typeof rawBriefContent === "string"
     ? rawBriefContent
@@ -74,7 +90,7 @@ export function SystemsWorkspace({
       : rawBriefContent !== undefined
         ? JSON.stringify(rawBriefContent, null, 2)
         : "";
-  const richestListArtifact = latestRun?.artifacts
+  const richestListArtifact = scopedLatestRun?.artifacts
     .filter((item) => Array.isArray(item.content) && item.content.length > 0)
     .sort((a, b) => (Array.isArray(b.content) ? b.content.length : 0) - (Array.isArray(a.content) ? a.content.length : 0))[0];
   const fetchedItemsDigest = Array.isArray(richestListArtifact?.content)
@@ -100,18 +116,34 @@ export function SystemsWorkspace({
       <aside className="systems-workspace__list" aria-label="Saved systems">
         <div className="systems-workspace__list-header">
           <h1 id="systems-heading">Systems</h1>
-          <span className="systems-workspace__count">{systems.length}</span>
+          <span className="systems-workspace__count">{String(systems.length).padStart(2, "0")}</span>
         </div>
+        {systems.length > 0 && (
+          <div className="systems-workspace__search">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Filter systems…"
+              aria-label="Filter saved systems"
+            />
+          </div>
+        )}
         {systems.length === 0 ? (
           <p className="systems-workspace__empty-list">
             No saved systems yet. Create and save a workflow in <strong>Build</strong> to run and monitor it here.
           </p>
+        ) : filteredSystems.length === 0 ? (
+          <p className="systems-workspace__empty-list">
+            No systems match &ldquo;{searchQuery.trim()}&rdquo;.
+          </p>
         ) : (
           <ul className="systems-workspace__items">
-            {systems.map((system) => {
+            {filteredSystems.map((system) => {
               const schedule = schedulesBySystemId[system.id];
               const keeping = Boolean(schedule && schedule.state === "active");
               const running = runningSystemId === system.id;
+              const isLive = running || keeping;
               const statusLabel = running ? "Running" : keeping ? "Active" : system.status;
               return (
                 <li key={system.id}>
@@ -121,8 +153,11 @@ export function SystemsWorkspace({
                     onClick={() => onSelectSystem(system.id)}
                   >
                     <div className="systems-workspace__item-top">
-                      <span className="systems-workspace__item-name">{system.name}</span>
-                      <span className={`systems-workspace__badge${running || keeping ? " is-live" : ""}`}>
+                      <span className="systems-workspace__item-title-wrap">
+                        {isLive && <span className="systems-workspace__live-dot" aria-hidden="true" />}
+                        <span className="systems-workspace__item-name">{system.name}</span>
+                      </span>
+                      <span className={`systems-workspace__badge${isLive ? " is-live" : ""}`}>
                         {statusLabel}
                       </span>
                     </div>
@@ -219,15 +254,15 @@ export function SystemsWorkspace({
                     <h3>Latest output</h3>
                   </div>
                   <div className="systems-output-card__actions">
-                    {latestRun && (
+                    {scopedLatestRun && (
                       <span className="systems-output-card__meta">
-                        {latestRun.run.status.toUpperCase()} · {new Date(latestRun.run.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        {scopedLatestRun.run.status.toUpperCase()} · {new Date(scopedLatestRun.run.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </span>
                     )}
                     <button
                       type="button"
                       className="systems-btn"
-                      disabled={analyzingImprovements || !latestRun}
+                      disabled={analyzingImprovements || !scopedLatestRun}
                       onClick={() => { void onSuggestUpgrades(selectedSystem.id); }}
                     >
                       {analyzingImprovements ? "Analyzing…" : "Suggest upgrades"}
@@ -243,21 +278,21 @@ export function SystemsWorkspace({
                   </p>
                 )}
 
-                {improvements.length > 0 && (
+                {scopedImprovements.length > 0 && (
                   <div className="systems-upgrades" aria-label="AI upgrade recommendations">
                     <span className="systems-eyebrow">AI RECOMMENDATIONS</span>
                     <div className="systems-upgrades__list">
-                      {improvements.map((item) => {
+                      {scopedImprovements.map((item) => {
                         const applied = appliedIds.includes(item.id);
                         return (
-                          <div key={item.id} className="systems-upgrade-card">
+                          <div key={item.id} className={`systems-upgrade-card${applied ? " is-applied" : ""}`}>
                             <div>
                               <strong>{item.title}</strong>
                               <p>{item.rationale}</p>
                             </div>
                             <button
                               type="button"
-                              className="systems-btn systems-btn--accent"
+                              className={`systems-btn ${applied ? "systems-btn--emerald" : "systems-btn--accent"}`}
                               disabled={applied}
                               onClick={() => {
                                 setAppliedIds((prev) => [...prev, item.id]);
@@ -275,6 +310,9 @@ export function SystemsWorkspace({
               </section>
 
               <section className="systems-chat" aria-label="System chat">
+                <div className="systems-chat__header">
+                  <span className="systems-eyebrow">SYSTEM CHAT</span>
+                </div>
                 <div className="systems-chat__messages">
                   {messages.length === 0 ? (
                     <p className="systems-chat__placeholder">
@@ -282,7 +320,10 @@ export function SystemsWorkspace({
                     </p>
                   ) : (
                     messages.map((msg) => (
-                      <article key={msg.id} className={`systems-chat__msg systems-chat__msg--${msg.role}`}>
+                      <article
+                        key={msg.id}
+                        className={`systems-chat__msg systems-chat__msg--${msg.role}${msg.status === "error" ? " systems-chat__entry--error" : ""}`}
+                      >
                         <div className="systems-chat__bubble">
                           <p>{msg.content}</p>
                         </div>

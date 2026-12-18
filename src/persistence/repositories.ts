@@ -776,8 +776,12 @@ function clone<T>(value: T): T {
   return structuredClone(value);
 }
 
-const SENSITIVE_KEY = /^(authorization|password|passwd|token|access.?token|refresh.?token|api.?key|client.?secret|secret(?:value)?|credential(?:value)?)$/i;
-const SECRET_QUERY = /([?&](?:token|access_token|api_key|key|secret|password)=)[^&#]*/gi;
+const SENSITIVE_KEY = /(?:authorization|password|passwd|secret|credential|(?:access|refresh|auth|bearer|id|oauth|session)[_-]?token|api[_-]?key|private[_-]?key|signing[_-]?key|encryption[_-]?key|^token$)/i;
+const SECRET_QUERY = /([?&](?:token|access_token|refresh_token|auth_token|api_key|apikey|key|secret|password|passwd|auth)=)[^&#\s]*/gi;
+const BEARER_TOKEN = /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
+const BASIC_TOKEN = /\bBasic\s+(?=[A-Za-z0-9+/]*[0-9+/=]|(?=[A-Za-z0-9+/]*[a-z])[A-Za-z0-9+/]+[A-Z])[A-Za-z0-9+/]{6,}={0,2}/g;
+const AUTH_BASIC_HEADER = /(authorization\s*:\s*basic\s+)[^\s,;]+/gi;
+const PREFIXED_TOKEN = /\b(?:sk-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9_-]{10,}|github_pat_[A-Za-z0-9_]{16,})\b/g;
 
 function redactSensitive<T>(value: T): T {
   if (Array.isArray(value)) return value.map((item) => redactSensitive(item)) as T;
@@ -788,6 +792,13 @@ function redactSensitive<T>(value: T): T {
     }
     return result as T;
   }
-  if (typeof value === "string") return value.replace(SECRET_QUERY, "$1[REDACTED]") as T;
+  if (typeof value === "string") {
+    return value
+      .replace(SECRET_QUERY, "$1[REDACTED]")
+      .replace(BEARER_TOKEN, "Bearer [REDACTED]")
+      .replace(AUTH_BASIC_HEADER, "$1[REDACTED]")
+      .replace(BASIC_TOKEN, "Basic [REDACTED]")
+      .replace(PREFIXED_TOKEN, "[REDACTED]") as T;
+  }
   return value;
 }

@@ -5,6 +5,7 @@ import type {
   Connection,
   DomainError,
   EntityId,
+  NodePatch,
   PlannedComponent,
   System,
   Workflow,
@@ -208,11 +209,7 @@ function upsertById<T extends { id: EntityId }>(items: T[], item: T): T[] {
     : [...items, item];
 }
 
-export interface NodePatch {
-  title?: string;
-  purpose?: string;
-  config?: WorkflowNode["config"];
-}
+export type { NodePatch } from "./contracts";
 
 function withDraftWorkflow(
   system: System,
@@ -322,14 +319,17 @@ export function updateSystemAgents(system: System, agents: Agent[]): System {
 
 export function patchSystemNode(system: System, nodeId: EntityId, patch: NodePatch): System {
   let changed = false;
+  const { replaceConfig, ...nodeFields } = patch;
   const nodes = system.workflow.nodes.map((node) => {
     if (node.id !== nodeId) return node;
     changed = true;
     return {
       ...node,
-      ...patch,
+      ...nodeFields,
       id: node.id,
-      config: patch.config ? { ...node.config, ...patch.config } : node.config,
+      config: patch.config
+        ? (replaceConfig ? { ...patch.config } : { ...node.config, ...patch.config })
+        : node.config,
     };
   });
   if (!changed) throw new DomainEventError("NODE_NOT_FOUND", "The selected workflow step no longer exists.");
